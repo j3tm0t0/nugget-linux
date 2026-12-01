@@ -24,6 +24,8 @@ p.add_argument('--ram', type=int, default=4)
 p.add_argument('--port', type=int, default=54470)
 p.add_argument('--send', type=Path)
 p.add_argument('--after', default='# ')
+p.add_argument('--type', help='typed on the X68000 keyboard (\\n: Return)')
+p.add_argument('--type-after', type=int)
 p.add_argument('--press')
 p.add_argument('--press-after', type=int)
 p.add_argument('--fpu', action='store_true')
@@ -39,6 +41,10 @@ cmd = [str(emu / 'pix68k'), '--cpu', '68030', *([] if a.fpu else ['--no-fpu']),
        '--ipl', str(emu / 'iplrom30.dat'), '-r', str(emu / 'roms'),
        '--sc', '0', str(a.id0), '--sc', '1', str(a.id1), *(['--sc', '2', str(a.id2)] if a.id2 else []),
        '--screenshot', str(a.out / 'screen.ppm')]
+if a.type:
+    cmd += ['--type', a.type]
+    if a.type_after is not None:
+        cmd += ['--type-after', str(a.type_after)]
 if a.press:
     cmd += ['--press', a.press]
     if a.press_after is not None:

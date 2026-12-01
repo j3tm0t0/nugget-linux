@@ -23,7 +23,9 @@ while read -r p; do
   mkdir -p "$R${p%/*}"; ln -sf /bin/busybox "$R$p"
 done < busybox.links
 ln -sf /bin/busybox $R/sbin/init
-m68k-musl-gcc -static -Os -o $R/bin/evtest-x $X/tools/evdump.c
+m68k-musl-gcc -static -Os -o $R/bin/evdump $X/tools/evdump.c
+install -m 755 $X/tools/pstat $R/bin/pstat
+m68k-musl-gcc -static -Os -o $R/bin/fbtest $X/tools/fbtest.c
 { printf '\033[H\033[2J'; awk '{ sub(/[ \t]+$/, ""); print }' /nugget/asciilogo.txt; echo; } > $R/etc/banner
 cat > $R/etc/inittab <<'TAB'
 ::sysinit:/bin/mount -t proc proc /proc

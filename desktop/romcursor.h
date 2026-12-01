@@ -24,6 +24,9 @@ static GR_CURSOR_ID rom_cursor(int id)
 	int i, j, nt;
 	GR_BITMAP ink[16], mask[16];
 
+#if NUGGET_X68K
+	return 0;	/* (the X68000's ROM isn't the Mac's: our own cursors) */
+#endif
 #define RD16(p)	((p)[0] << 8 | (p)[1])
 	m = (unsigned long)RD16(r + 0x1a) << 16 | RD16(r + 0x1c);
 	/* (the resource map proper: 4 bytes on from where the header says) */

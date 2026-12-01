@@ -1778,7 +1778,7 @@ index 818c99e..9f8b161 100644
  	NULL,		/* BlitCopyRGBA8888*/
  	NULL,		/* BlitSrcOverRGBA8888*/
 diff --git a/src/drivers/genfont.c b/src/drivers/genfont.c
-index c2e630b..5c9bd96 100644
+index c2e630b..548c37d 100644
 --- a/src/drivers/genfont.c
 +++ b/src/drivers/genfont.c
 @@ -12,6 +12,7 @@
@@ -1789,7 +1789,7 @@ index c2e630b..5c9bd96 100644
  #include <stdio.h>
  #include "device.h"
  #include "genfont.h"
-@@ -88,6 +89,138 @@ MWFONTPROCS mwfontprocs = {
+@@ -88,6 +89,143 @@ MWFONTPROCS mwfontprocs = {
   * format for use by the .fnt loader using the fonts/convbdf.c program.
   */
  
@@ -1825,8 +1825,13 @@ index c2e630b..5c9bd96 100644
 +static const unsigned char *rom_font(void)
 +{
 +	const unsigned char *r = ROM_BASE, *map, *tl, *e;
-+	unsigned long m = rd32(r + 0x1a);	/* the resource map's offset */
++	unsigned long m;
 +	int nt, i, j;
++
++#if NUGGET_X68K
++	return NULL;	/* (the X68000's ROM isn't the Mac's: the fixed font) */
++#endif
++	m = rd32(r + 0x1a);	/* the resource map's offset */
 +
 +	/* (the map proper starts 4 bytes on: its offsets count from there) */
 +	if (m < 0x100 || m + 4 + 32 > ROM_SIZE)
@@ -1928,7 +1933,7 @@ index c2e630b..5c9bd96 100644
  /* first font is default font*/
  MWCOREFONT gen_fonts[NUMBER_FONTS] = {
  	{&mwfontprocs, 0, 0, 0, 0, MWFONT_SYSTEM_VAR,   &font_winFreeSansSerif11x13},
-@@ -96,6 +229,7 @@ MWCOREFONT gen_fonts[NUMBER_FONTS] = {
+@@ -96,6 +234,7 @@ MWCOREFONT gen_fonts[NUMBER_FONTS] = {
  	{&mwfontprocs, 0, 0, 0, 0, "Helvetica",         &font_winFreeSansSerif11x13}, /* redirect*/
  	{&mwfontprocs, 0, 0, 0, 0, "Terminal",          &font_X6x13}	/* redirect*/
  };
@@ -2109,6 +2114,28 @@ index bb42531..7d61a18 100644
  	write(2, buf, strlen(buf));
  #elif HAVE_FILEIO
  	vsprintf(buf, format, args);
+diff --git a/src/drivers/scr_fb.c b/src/drivers/scr_fb.c
+index 898120d..6fcf197 100644
+--- a/src/drivers/scr_fb.c
++++ b/src/drivers/scr_fb.c
+@@ -222,6 +222,17 @@ open_linuxfb(PSD psd)
+ 	close(tty);
+ 	}
+ #endif
++#if NUGGET
++	/*
++	 * The console scrolls by panning (the X68000's text VRAM wraps
++	 * round its 1024 lines): show the framebuffer from its first line
++	 * again. Back in text mode the console pans to its own.
++	 */
++	if (fb_var.xoffset || fb_var.yoffset) {
++		fb_var.xoffset = fb_var.yoffset = 0;
++		ioctl(fb, FBIOPAN_DISPLAY, &fb_var);
++	}
++#endif
+ 
+ 	/* mmap framebuffer into this address space*/
+ 	psd->size = (psd->size + extra) & ~extra;		/* extend to page boundary*/
 diff --git a/src/engine/devclip1.c b/src/engine/devclip1.c
 index dbf1c1b..2e21b94 100644
 --- a/src/engine/devclip1.c
