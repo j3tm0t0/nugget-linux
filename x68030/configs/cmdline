@@ -1,0 +1,1 @@
+console=ttyX0,78125 console=tty0 x68k_video=16 loglevel=8 slub_max_order=0 coherent_pool=16K root=/dev/sdb rootfstype=ext2 rootwait rw init=/sbin/init x68k_scsi_write_id=1,2

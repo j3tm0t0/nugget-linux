@@ -64,3 +64,6 @@ mame/error.log
 /desktop/frogsurf/
 # local backups
 /backup/
+
+# X68030 port: emulator, ROMs, Linux tree, media, logs
+/x68030/build/
