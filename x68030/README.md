@@ -2,8 +2,8 @@
 
 Nugget Linux's shell and desktop (NADS) on a Sharp X68030: 68030 at 25 MHz
 with its MMU, 4 MB of RAM, with or without a 68881/68882 (the boot loader
-looks; without one the kernel emulates it), booting from SCSI. So far it has
-run in the pix68k emulator only, not on a real X68030.
+looks; without one the kernel emulates it), booting from SCSI. It runs on a real X68030 (2026-12-02: 68030 25 MHz,
+68882, 4 MB, BlueSCSI) and in the pix68k emulator.
 
 ## What's different from the Mac Plus
 
@@ -34,7 +34,8 @@ cursors), and the desktop's programs lay out by `SCREEN_WIDTH` and
 The kernel is 1.77 MB, leaving 2340 KB. At the shell ~650 KB is free. With
 the desktop and a Terminal open: 280 KB free, 304 KB available, 92 KB in
 swap (pix68k, after 75 seconds idle). Three programs open (Terminal, NugMon,
-Calculator) still run, with ~270 KB free.
+Calculator) still run, with ~270 KB free. On the real X68030 with those
+three: 252 KB free, 260 KB available, 216 KB in swap.
 
 The root (ID 1) is mounted read-only, as the Plus's ROMfs is; `/tmp` is in
 RAM. `mount -o remount,rw /` to change it.
@@ -60,7 +61,13 @@ The disks are in `build/media`: `nugget-id0.hds` (boot), `nugget-id1.hds`
 SCSI IDs 0, 1 and 2 (a BlueSCSI needs `System=X68000` in its ini).
 
 At the shell (on the screen, and on the RS-232C port at 78125 bps, 8N1),
-type `desktop` to start the desktop.
+type `desktop` to start the desktop. From the serial shell it needs the
+screen's keyboard named (or the server reads the serial port, the shell's
+terminal, and the serial shell stops getting what you type):
+
+```sh
+CONSOLE=/dev/tty1 sh -c "exec desktop </dev/tty1 >/dev/tty1 2>&1" &
+```
 
 ## Running in pix68k
 
@@ -80,7 +87,10 @@ mouse moves from a list of points and clicks.
 
 ## Not done yet
 
-- Not tried on a real X68030.
+- On the real X68030 only the shell, the desktop and its programs started
+  from the serial port have been tried: not the keyboard or a mouse. The
+  monitor there (31 kHz, 768x512) doesn't show the top ~15 lines, so the
+  menu bar is out of sight.
 - No floppies: the file manager's Mac disks, Floppy Saver and NuggetInstall
   are the Plus's (800K HFS through the IWM). The X68030's 1.2 MB drives have
   no driver.
