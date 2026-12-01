@@ -10,16 +10,16 @@
  * packet. (Bit 0 is the left button: the book's first printings have the
  * two swapped; pix68k checks it against the IPL ROM's _MS_GETDT.)
  *
- * While the input device is open, a timer asks for a packet every other
- * jiffy (50 a second at HZ 100): RTS is released and asserted again. The
- * bytes come in through the SCC's receive interrupt, which the BSP's SCC
- * handler passes here (x68k_mouse_rx()). A packet that hasn't come whole
- * by the next request is dropped.
+ * A mouse plugged into the keyboard gets MSCTRL from the keyboard's CPU
+ * instead, by the command $40 | level sent to the keyboard (the MFP's
+ * USART, 2400 bps). Its data line joins the body's, so both are driven.
  *
- * A mouse plugged into the keyboard gets MSCTRL from the keyboard's own
- * CPU instead, which this driver doesn't drive yet.
+ * While the input device is open, a timer takes MSCTRL high one jiffy and
+ * low the next: a packet every 20 ms at HZ 100. The bytes come in through
+ * the SCC's receive interrupt, which the BSP's SCC handler passes here
+ * (x68k_mouse_rx()). A packet that hasn't come whole by the next request
+ * is dropped.
  */
-#include <linux/delay.h>
 #include <linux/init.h>
 #include <linux/input.h>
 #include <linux/jiffies.h>
@@ -28,6 +28,10 @@
 
 #define SCCB_CTRL (*(volatile u8 *)0xe98001)
 #define SCCB_DATA (*(volatile u8 *)0xe98003)
+#define MFP(n) (*(volatile u8 *)(0xe88001 + 2 * (n)))
+#define MFP_TSR 22
+#define MFP_UDR 23
+#define KBD_MSCTRL 0x40		/* | 1: MSCTRL high */
 
 #define ST_LEFT		0x01
 #define ST_RIGHT	0x02
@@ -71,20 +75,29 @@ void x68k_mouse_rx(u8 c)
 	input_sync(mouse_dev);
 }
 
-/* Ask for the next packet: MSCTRL high, then low. */
+/* the keyboard's MSCTRL, if its transmit buffer is free (a byte is 4 ms) */
+static void kbd_msctrl(int high)
+{
+	if (MFP(MFP_TSR) & 0x80)
+		MFP(MFP_UDR) = KBD_MSCTRL | high;
+}
+
+/* MSCTRL high one jiffy, low the next: at low the mouse sends */
 static void mouse_request(struct timer_list *t)
 {
+	static bool high;
 	unsigned long flags;
 
 	if (!mouse_on)
 		return;
+	high = !high;
 	local_irq_save(flags);
-	npkt = 0;
-	wrb(5, 0x60);		/* Tx 8 bits, RTS off: MSCTRL high */
-	udelay(2);
-	wrb(5, 0x62);		/* RTS on: MSCTRL low, the mouse sends */
+	if (!high)
+		npkt = 0;
+	wrb(5, high ? 0x60 : 0x62);	/* Tx 8 bits; RTS on: MSCTRL low */
+	kbd_msctrl(high);
 	local_irq_restore(flags);
-	mod_timer(&mouse_timer, jiffies + 2);
+	mod_timer(&mouse_timer, jiffies + 1);
 }
 
 static int mouse_open(struct input_dev *dev)

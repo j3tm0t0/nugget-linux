@@ -1,0 +1,84 @@
+# Nugget Linux on the X68030
+
+Nugget Linux's shell and desktop (NADS) on a Sharp X68030: 68030 at 25 MHz
+with its MMU, 4 MB of RAM, no FPU needed, booting from SCSI. So far it has
+run in the pix68k emulator only, not on a real X68030.
+
+## What's different from the Mac Plus
+
+| | Mac Plus | X68030 |
+|---|---|---|
+| Kernel | Linux 7.3.5, 68000, no MMU | Linux 7.3.4, 68030 with the MMU |
+| Programs | bFLT, uClibc-ng, run in place from a ROMfs in RAM | static ELF, musl, paged in from an ext2 disk |
+| Disks | 800K floppies | SCSI: ID 0 boot, ID 1 root (ext2), ID 2 swap |
+| Screen | 512x342 | 768x512, text VRAM plane 0 (1 bit) |
+| Mouse | quadrature, SCC DCD + VIA | serial, SCC channel B, 4800 bps |
+| Networking | Asante EN/SC or SLIP | none (no NET in the kernel: it costs ~430 KB) |
+
+The kernel's board support (`kernel/`) is linux-pro68k's 68030 MMU bring-up:
+`x68k-mmu.c` (interrupts, MFP timer, SCC-A console), `x68k-scsi.c` (the
+internal MB89352, PIO), `x68k-video.c` (text VRAM framebuffer) and
+`x68k-keyboard.c` from its 68000 port, and its boot loader (`boot/`: the IPL
+on the SCSI disk and the 68030 stage2). Nugget adds `x68k-mouse.c`, the
+keyboard and mouse interrupts in `x68k-mmu.c`, and several writable SCSI IDs.
+
+The desktop is built from the same sources as the Plus's
+(`desktop/Makefile.nugget`, `TARGET=x68030`); on the X68030 it doesn't read
+the Mac ROM's Chicago font and cursors (it has the fixed font and its own
+cursors), and the desktop's programs lay out by `SCREEN_WIDTH` and
+`SCREEN_HEIGHT`.
+
+## Memory
+
+The kernel is 1.77 MB, leaving 2340 KB. At the shell ~650 KB is free; with
+the desktop and Terminal, NugMon and Calculator open, ~270 KB is free and
+~80 KB is in swap.
+
+## Building
+
+Docker, on macOS too (the kernel tree lives in a Docker volume):
+
+```sh
+cd x68030
+docker build -t nugget-x68030 .
+docker volume create nugget-x68030-work
+docker run -d --name nugget-x68030 -v nugget-x68030-work:/work -v "$PWD/..":/nugget nugget-x68030 sleep infinity
+docker exec nugget-x68030 /nugget/x68030/setup-build.sh    # sources, musl (once)
+docker exec nugget-x68030 /nugget/x68030/build-kernel.sh
+docker exec nugget-x68030 /nugget/x68030/build-userland.sh # BusyBox, the root
+docker exec nugget-x68030 /nugget/x68030/build-desktop.sh  # Nano-X, the desktop
+docker exec nugget-x68030 /nugget/x68030/make-disks.sh
+```
+
+The disks are in `build/media`: `nugget-id0.hds` (boot), `nugget-id1.hds`
+(root, 32 MB) and `nugget-id2.hds` (swap, 8 MB). On a real X68030 they go on
+SCSI IDs 0, 1 and 2 (a BlueSCSI needs `System=X68000` in its ini).
+
+At the shell (on the screen, and on the RS-232C port at 78125 bps, 8N1),
+type `desktop` to start the desktop.
+
+## Running in pix68k
+
+`tools/run-pix.py` boots the disks in pix68k (68030, 4 MB, no FPU) with the
+serial port on TCP, and saves the screen at the end. The emulator, its ROMs
+and the X68030 IPL ROM go in `build/emu` (not in git).
+
+```sh
+tools/run-pix.py build/run/a build/media/nugget-id{0,1,2}.hds --frames 9000 \
+  --type 'desktop\n' --type-after 2500
+```
+
+`--mouse` and `--shot-at` need a pix68k built with two test options (mouse
+moves and screenshots at given frames); `tools/mouse-plan.py` writes the
+mouse moves from a list of points and clicks.
+
+## Not done yet
+
+- Not tried on a real X68030.
+- No floppies: the file manager's Mac disks, Floppy Saver and NuggetInstall
+  are the Plus's (800K HFS through the IWM). The X68030's 1.2 MB drives have
+  no driver.
+- No networking, so no Network or FrogSurf. Settings can't set the clock
+  (the Plus's RTC).
+- The mouse on the keyboard's connector is driven (MSCTRL by keyboard
+  command) but only the body's connector has been tested (pix68k).
