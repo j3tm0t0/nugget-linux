@@ -148,8 +148,8 @@ static irqreturn_t serial_rx(int irq, void *unused)
  n=64;
  while ((SCC&1) && n--) { unsigned char c=DATA; delay_scc(); tty_insert_flip_char(&port,c,TTY_NORMAL); }
  tty_flip_buffer_push(&port);
- /* Error reset on both channels: an overrun (a special receive condition)
-  * otherwise holds the receive FIFO, and input stops for good. */
+ /* Error reset on both channels: after an overrun (a special receive
+  * condition) the SCC holds the receive FIFO until one is given. */
  SCCB=0x30; delay_scc(); SCC=0x30; delay_scc();
  SCC=0x38; delay_scc(); /* reset highest interrupt under service */
  return IRQ_HANDLED;

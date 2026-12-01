@@ -24,10 +24,14 @@ while read -r p; do
 done < busybox.links
 ln -sf /bin/busybox $R/sbin/init
 m68k-musl-gcc -static -Os -o $R/bin/evdump $X/tools/evdump.c
+m68k-musl-gcc -static -Os -o $R/bin/fptest $X/tools/fptest.c
 install -m 755 $X/tools/pstat $R/bin/pstat
 m68k-musl-gcc -static -Os -o $R/bin/fbtest $X/tools/fbtest.c
 { printf '\033[H\033[2J'; awk '{ sub(/[ \t]+$/, ""); print }' /nugget/asciilogo.txt; echo; } > $R/etc/banner
+# The root is mounted read-only (as the Plus's ROMfs): /tmp is ramfs,
+# swap is its own disk. (remount,rw to change it: ID 1 is writable.)
 cat > $R/etc/inittab <<'TAB'
+::sysinit:/bin/dmesg -n 4
 ::sysinit:/bin/mount -t proc proc /proc
 ::sysinit:/bin/mount -t ramfs tmp /tmp
 ::sysinit:/bin/sh -c '[ -b /dev/sdc ] && swapon /dev/sdc'
@@ -35,11 +39,13 @@ cat > $R/etc/inittab <<'TAB'
 ::sysinit:/bin/echo 'Nugget Linux on the X68030.'
 tty1::respawn:-/bin/sh
 ttyX0::respawn:-/bin/sh
+::shutdown:/bin/sync
+::shutdown:/sbin/swapoff -a
+::shutdown:/bin/mount -o remount,ro /
 TAB
 cat > $R/etc/profile <<'PRO'
 export HOME=/root
 export PATH=/bin:/sbin:/usr/bin
-export PS1='x68030:\w# '
 PRO
 printf 'root:x:0:0:root:/root:/bin/sh\n' > $R/etc/passwd
 printf 'root:x:0:\n' > $R/etc/group

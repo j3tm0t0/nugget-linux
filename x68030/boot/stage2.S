@@ -18,6 +18,10 @@
 #ifndef FPU_TYPE_030
 #define FPU_TYPE_030 0
 #endif
+/* FPU_PROBE: stage2 finds out instead (the X68030's FPU is optional). */
+#ifndef FPU_PROBE
+#define FPU_PROBE 0
+#endif
 #ifndef RAM_BYTES
 #define RAM_BYTES 0xc00000
 #endif
@@ -67,6 +71,28 @@ relocated:
  pmove %a0@,%tc
  pmove %a0@,%tt0
  pmove %a0@,%tt1
+ #if FPU_PROBE
+ /* Is there a 68881/68882? Without one, FNOP takes the line-F trap
+  * (vector 11). With one, FSAVE's idle frame tells which: 0x18 bytes
+  * on a 68881, 0x38 on a 68882. The answer goes in BI_FPUTYPE. */
+ movel 0x2c,%d2
+ movel #no_fpu,0x2c
+ movel %sp,%d3
+ fnop
+ fsave %sp@-
+ moveq #2,%d1
+ cmpib #0x18,%sp@(1)
+ bne 1f
+ moveq #1,%d1
+1: movel %d3,%sp
+ movel %d1,bi_fputype
+ bra fpu_probed
+no_fpu:
+ movel %d3,%sp
+ clrl bi_fputype
+fpu_probed:
+ movel %d2,0x2c
+ #endif
  #else
  movec %d0,%tc
  movec %d0,%itt0
@@ -121,6 +147,7 @@ bootinfo:
  #if TARGET_68030
  .long 2
  .word 3,8
+bi_fputype:
  .long FPU_TYPE_030
  .word 4,8
  .long 2

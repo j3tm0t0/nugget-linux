@@ -18,7 +18,8 @@ if [ ! -x musl/bin/m68k-musl-gcc ]; then
   rm -rf musl-1.2.5 && tar xf musl-1.2.5.tar.gz && cd musl-1.2.5
   ./configure --target=m68k-linux-gnu CROSS_COMPILE=m68k-linux-gnu- CFLAGS="-Os -m68030" \
     --prefix=/work/musl --disable-shared >/dev/null
-  make -s -j8 && make -s install
+  make -s -j8
+  make -s install
   sh tools/musl-gcc.specs.sh /work/musl/include /work/musl/lib /lib/ld-musl-m68k.so.1 > /work/musl/lib/musl-gcc.specs
   mkdir -p /work/musl/bin
   printf '#!/bin/sh\nexec m68k-linux-gnu-gcc -m68030 "$@" -specs /work/musl/lib/musl-gcc.specs\n' > /work/musl/bin/m68k-musl-gcc
