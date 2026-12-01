@@ -1,7 +1,8 @@
 # Nugget Linux on the X68030
 
 Nugget Linux's shell and desktop (NADS) on a Sharp X68030: 68030 at 25 MHz
-with its MMU, 4 MB of RAM, no FPU needed, booting from SCSI. So far it has
+with its MMU, 4 MB of RAM, with or without a 68881/68882 (the boot loader
+looks; without one the kernel emulates it), booting from SCSI. So far it has
 run in the pix68k emulator only, not on a real X68030.
 
 ## What's different from the Mac Plus
@@ -30,9 +31,13 @@ cursors), and the desktop's programs lay out by `SCREEN_WIDTH` and
 
 ## Memory
 
-The kernel is 1.77 MB, leaving 2340 KB. At the shell ~650 KB is free; with
-the desktop and Terminal, NugMon and Calculator open, ~270 KB is free and
-~80 KB is in swap.
+The kernel is 1.77 MB, leaving 2340 KB. At the shell ~650 KB is free. With
+the desktop and a Terminal open: 280 KB free, 304 KB available, 92 KB in
+swap (pix68k, after 75 seconds idle). Three programs open (Terminal, NugMon,
+Calculator) still run, with ~270 KB free.
+
+The root (ID 1) is mounted read-only, as the Plus's ROMfs is; `/tmp` is in
+RAM. `mount -o remount,rw /` to change it.
 
 ## Building
 
@@ -59,7 +64,8 @@ type `desktop` to start the desktop.
 
 ## Running in pix68k
 
-`tools/run-pix.py` boots the disks in pix68k (68030, 4 MB, no FPU) with the
+`tools/run-pix.py` boots the disks in pix68k (68030, 4 MB; `--fpu` adds a
+68882) with the
 serial port on TCP, and saves the screen at the end. The emulator, its ROMs
 and the X68030 IPL ROM go in `build/emu` (not in git).
 
