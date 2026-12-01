@@ -69,6 +69,9 @@ terminal, and the serial shell stops getting what you type):
 CONSOLE=/dev/tty1 sh -c "exec desktop </dev/tty1 >/dev/tty1 2>&1" &
 ```
 
+(The screen's own shell on tty1 still reads the keyboard then, and takes
+some of the keys: for typing into the desktop, start it at the keyboard.)
+
 ## Running in pix68k
 
 `tools/run-pix.py` boots the disks in pix68k (68030, 4 MB; `--fpu` adds a
@@ -87,10 +90,8 @@ mouse moves from a list of points and clicks.
 
 ## Not done yet
 
-- On the real X68030 only the shell, the desktop and its programs started
-  from the serial port have been tried: not the keyboard or a mouse. The
-  monitor there (31 kHz, 768x512) doesn't show the top ~15 lines, so the
-  menu bar is out of sight.
+- On the real X68030 the keyboard has been tried (the shell, and the
+  desktop's Terminal), not a mouse.
 - No floppies: the file manager's Mac disks, Floppy Saver and NuggetInstall
   are the Plus's (800K HFS through the IWM). The X68030's 1.2 MB drives have
   no driver.
