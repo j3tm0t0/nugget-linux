@@ -1371,7 +1371,7 @@ int main(int argc, char **argv)
 	}
 	/* the window once there's what to show in it: drawn as it's exposed */
 	win = GrNewWindowEx(GR_WM_PROPS_APPWINDOW | GR_WM_PROPS_NORESIZE, "NuggetInstall",
-			    GR_ROOT_WINDOW_ID, (512 - W - 2) / 2, 20 + (342 - 20 - H - 22) / 2,
+			    GR_ROOT_WINDOW_ID, (SCREEN_WIDTH - W - 2) / 2, 20 + (SCREEN_HEIGHT - 20 - H - 22) / 2,
 			    W, H, WHITE);
 	GrSelectEvents(win, GR_EVENT_MASK_EXPOSURE | GR_EVENT_MASK_BUTTON_DOWN |
 		       GR_EVENT_MASK_BUTTON_UP | GR_EVENT_MASK_KEY_DOWN | GR_EVENT_MASK_CLOSE_REQ);

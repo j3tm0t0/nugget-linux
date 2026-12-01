@@ -506,7 +506,7 @@ static int alert_t(const char *title, const char *msg, const char *b0, const cha
 			    GR_WM_PROPS_NOMOVE | GR_WM_PROPS_NOAUTOMOVE, (char *)title, GR_ROOT_WINDOW_ID,
 			    /* the frame goes there: a border round it, the
 			     * caption (19) and its line above */
-			    (512 - W - 2) / 2, (342 - H - 22) / 2, W, H, WHITE);
+			    (SCREEN_WIDTH - W - 2) / 2, (SCREEN_HEIGHT - H - 22) / 2, W, H, WHITE);
 	GrSelectEvents(wid, GR_EVENT_MASK_EXPOSURE | GR_EVENT_MASK_BUTTON_DOWN |
 		       GR_EVENT_MASK_BUTTON_UP | GR_EVENT_MASK_KEY_DOWN | GR_EVENT_MASK_CLOSE_REQ);
 	GrMapWindow(wid);
@@ -621,7 +621,7 @@ static void busy(const char *msg)
 	if (!msg)
 		return;
 	busy_wid = GrNewWindowEx(GR_WM_PROPS_NODECORATE | GR_WM_PROPS_SAVEUNDER, "", GR_ROOT_WINDOW_ID,
-				 (512 - WAIT_W) / 2, (342 - WAIT_H) / 2, WAIT_W, WAIT_H, WHITE);
+				 (SCREEN_WIDTH - WAIT_W) / 2, (SCREEN_HEIGHT - WAIT_H) / 2, WAIT_W, WAIT_H, WHITE);
 	GrMapWindow(busy_wid);
 	GrRect(busy_wid, gc, 0, 0, WAIT_W, WAIT_H);
 	GrRect(busy_wid, gc, 3, 3, WAIT_W - 6, WAIT_H - 6);
@@ -1112,13 +1112,13 @@ static void select_only(Win *keep, int idx)
 
 #define DIW	72
 #define DIH	50
-#define DIX	(512 - DIW - 2)
+#define DIX	(SCREEN_WIDTH - DIW - 2)
 
 #define TRASH_SLOT	5	/* the bottom of the screen */
 
 static int desk_y(int slot)
 {
-	return slot == TRASH_SLOT ? 342 - DIH - 4 : 26 + slot * 58;
+	return slot == TRASH_SLOT ? SCREEN_HEIGHT - DIH - 4 : 26 + slot * 58;
 }
 
 static void desk_icon(GR_WINDOW_ID wid, int full);
@@ -2246,7 +2246,7 @@ static void launch(const char *prog, const char *arg, int x, int y, int w, int h
 		watch_cid = GrNewCursor(16, 16, 7, 7, WHITE, BLACK, ink, mask);
 	}
 	if (!watch_win) {
-		watch_win = GrNewInputWindow(GR_ROOT_WINDOW_ID, 0, 0, 512, 342);
+		watch_win = GrNewInputWindow(GR_ROOT_WINDOW_ID, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 		GrSetWindowCursor(watch_win, watch_cid);
 		GrSelectEvents(watch_win, GR_EVENT_MASK_FOCUS_OUT);
 	}
@@ -3332,9 +3332,9 @@ static void draw_clock(void)
 		 tm->tm_hour < 12 ? "AM" : "PM");
 	w = text_width(s, strlen(s));
 	set_fg(WHITE);
-	GrFillRect(bar_wid, gc, 512 - 90, 1, 90, MBH - 2);
+	GrFillRect(bar_wid, gc, SCREEN_WIDTH - 90, 1, 90, MBH - 2);
 	set_fg(BLACK);
-	GrText(bar_wid, gc, 512 - 14 - w, (MBH - font_h) / 2, s, strlen(s),
+	GrText(bar_wid, gc, SCREEN_WIDTH - 14 - w, (MBH - font_h) / 2, s, strlen(s),
 	       GR_TFASCII | GR_TFTOP);
 	clock_min = tm->tm_min;
 }
@@ -3344,7 +3344,7 @@ static void draw_clock(void)
  * nothing's connected (eth0 or sl0 up). Checked every 2 s while idle
  * (tray_check), with the floppies; a click opens Network.
  */
-#define TRAY_X	(512 - 90 - 22)
+#define TRAY_X	(SCREEN_WIDTH - 90 - 22)
 #define TRAY_W	16
 static int tray_shown = -1;
 
@@ -3394,9 +3394,9 @@ static void redraw_bar(void)
 	int i;
 
 	set_fg(WHITE);
-	GrFillRect(bar_wid, gc, 0, 0, 512, MBH - 1);
+	GrFillRect(bar_wid, gc, 0, 0, SCREEN_WIDTH, MBH - 1);
 	set_fg(BLACK);
-	GrLine(bar_wid, gc, 0, MBH - 1, 511, MBH - 1);
+	GrLine(bar_wid, gc, 0, MBH - 1, SCREEN_WIDTH - 1, MBH - 1);
 	for (i = 0; i < NMENUS; i++)
 		draw_title(i, i == menu_open);
 	draw_clock();
@@ -3505,8 +3505,8 @@ static void open_menu(int which)
 	for (i = 0; i < menu_n; i++)
 		menu_h += mitem_h(&mitems[i]);
 	menu_x = mtitle_x[which];
-	if (menu_x + menu_w > 512)
-		menu_x = 512 - menu_w;
+	if (menu_x + menu_w > SCREEN_WIDTH)
+		menu_x = SCREEN_WIDTH - menu_w;
 	menu_open = which;
 	menu_hot = -1;
 	draw_title(which, 1);
@@ -3525,7 +3525,7 @@ static void open_menu(int which)
 	}
 	menu_wid = menu_win;
 	if (!menu_catch) {
-		menu_catch = GrNewInputWindow(GR_ROOT_WINDOW_ID, 0, 0, 512, 342);
+		menu_catch = GrNewInputWindow(GR_ROOT_WINDOW_ID, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 		GrSelectEvents(menu_catch, GR_EVENT_MASK_BUTTON_DOWN);
 	}
 	GrMapWindow(menu_catch);
@@ -3640,7 +3640,7 @@ static void make_bar(void)
 		x += mtitle_w[i];
 	}
 	bar_wid = GrNewWindowEx(GR_WM_PROPS_NODECORATE, "", GR_ROOT_WINDOW_ID,
-				0, 0, 512, MBH, WHITE);
+				0, 0, SCREEN_WIDTH, MBH, WHITE);
 	GrSelectEvents(bar_wid, GR_EVENT_MASK_EXPOSURE | GR_EVENT_MASK_BUTTON_DOWN |
 		       GR_EVENT_MASK_BUTTON_UP | GR_EVENT_MASK_MOUSE_POSITION);
 	GrMapWindow(bar_wid);

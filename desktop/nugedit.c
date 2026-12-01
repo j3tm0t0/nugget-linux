@@ -1040,13 +1040,13 @@ static int run_popup(Popup *p, int title, int ox, int oy)
 		p->h += p->lab[i][0] ? 16 : 8;
 	}
 	p->w = w + 30 + (p->keys ? 36 : 0);
-	if (p->x + p->w > 512)
-		p->x = 512 - p->w;
-	if (p->y + p->h > 342)
-		p->y = 342 - p->h;
+	if (p->x + p->w > SCREEN_WIDTH)
+		p->x = SCREEN_WIDTH - p->w;
+	if (p->y + p->h > SCREEN_HEIGHT)
+		p->y = SCREEN_HEIGHT - p->h;
 	if (p->x < 0)
 		p->x = 0;
-	catcher = GrNewInputWindow(GR_ROOT_WINDOW_ID, 0, 0, 512, 342);
+	catcher = GrNewInputWindow(GR_ROOT_WINDOW_ID, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 	GrSelectEvents(catcher, GR_EVENT_MASK_BUTTON_DOWN | GR_EVENT_MASK_BUTTON_UP |
 		       GR_EVENT_MASK_MOUSE_POSITION);
 	GrMapWindow(catcher);
@@ -1172,7 +1172,7 @@ static GR_WINDOW_ID new_dialog(const char *title, int w, int h)
 
 	d = GrNewWindowEx(GR_WM_PROPS_APPWINDOW | GR_WM_PROPS_NORESIZE | GR_WM_PROPS_NOMOVE |
 			  GR_WM_PROPS_NOAUTOMOVE, (char *)title, GR_ROOT_WINDOW_ID,
-			  (512 - w - 2) / 2, (342 - h - 22) / 2, w, h, WHITE);
+			  (SCREEN_WIDTH - w - 2) / 2, (SCREEN_HEIGHT - h - 22) / 2, w, h, WHITE);
 	GrSelectEvents(d, GR_EVENT_MASK_EXPOSURE | GR_EVENT_MASK_BUTTON_DOWN |
 		       GR_EVENT_MASK_BUTTON_UP | GR_EVENT_MASK_MOUSE_POSITION |
 		       GR_EVENT_MASK_KEY_DOWN | GR_EVENT_MASK_CLOSE_REQ);

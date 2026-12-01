@@ -27,13 +27,16 @@ p.add_argument('--after', default='# ')
 p.add_argument('--type', help='typed on the X68000 keyboard (\\n: Return)')
 p.add_argument('--type-after', type=int)
 p.add_argument('--press')
+p.add_argument('--emu', type=Path, default=emu / 'pix68k', help='emulator binary')
+p.add_argument('--mouse', help='F:dx:dy:buttons,... (a pix68k built with the test options)')
+p.add_argument('--shot-at', help='F:path,... screenshots at frames (same)')
 p.add_argument('--press-after', type=int)
 p.add_argument('--fpu', action='store_true')
-p.add_argument('--gap', type=float, default=.01, help='seconds between typed bytes (host time; the emulator runs ~40x real time)')
+p.add_argument('--gap', type=float, default=.003, help='seconds between typed bytes (host time; the emulator runs ~40x real time)')
 a = p.parse_args()
 a.out.mkdir(parents=True, exist_ok=True)
 (a.out / 'states').mkdir(exist_ok=True)
-cmd = [str(emu / 'pix68k'), '--cpu', '68030', *([] if a.fpu else ['--no-fpu']),
+cmd = [str(a.emu), '--cpu', '68030', *([] if a.fpu else ['--no-fpu']),
        '--ram', str(a.ram), '--high-mem', '0', '--local-mem', '0',
        '--rs232c', 'tcp:%d' % a.port, '--frames', str(a.frames), '--no-wait',
        '--no-audio', '--write-back', '--config', str(a.out / 'pix68k.cfg'),
@@ -45,6 +48,10 @@ if a.type:
     cmd += ['--type', a.type]
     if a.type_after is not None:
         cmd += ['--type-after', str(a.type_after)]
+if a.mouse:
+    cmd += ['--mouse', a.mouse]
+if a.shot_at:
+    cmd += ['--shot-at', a.shot_at]
 if a.press:
     cmd += ['--press', a.press]
     if a.press_after is not None:
@@ -74,16 +81,18 @@ try:
         except OSError:
             break
         if not sent and a.after.encode() in got:
+            conn.settimeout(0)	# (reading while typing must not wait)
             for b in send:
                 conn.sendall(bytes([b])); time.sleep(a.gap)
                 try:
                     d = conn.recv(65536)
                     if d:
                         wire.write(d); wire.flush(); got += d
-                except socket.timeout:
+                except (socket.timeout, BlockingIOError):
                     pass
                 except OSError:
                     break
+            conn.settimeout(.1)
             sent = True
     proc.wait()
 finally:

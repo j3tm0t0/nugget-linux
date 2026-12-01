@@ -68,13 +68,26 @@ static void info(void)
 	else
 		snprintf(up, sizeof(up), "%ld hour%s, %ld minute%s", secs / 3600,
 			 secs < 7200 ? "" : "s", secs / 60 % 60, secs / 60 % 60 == 1 ? "" : "s");
+#if NUGGET_X68K
+	ram = 4096;		/* (no Plus screen to find it by; the stock X68030's) */
+	snprintf(lines[0], 64, "Nugget Linux on the X68030");
+#else
 	snprintf(lines[0], 64, "Nugget Linux on the Macintosh Plus");
+#endif
 	snprintf(lines[1], 64, "Developed by Sean Malseed (Action Retro)");
 	lines[2][0] = 0;
+#if NUGGET_X68K
+	snprintf(lines[3], 64, "Computer: Sharp X68030, Motorola 68030 at 25 MHz");
+#else
 	snprintf(lines[3], 64, "Computer: Macintosh Plus, Motorola 68000 at 7.83 MHz");
-	snprintf(lines[4], 64, "Screen: 512 x 342, black and white");
+#endif
+	snprintf(lines[4], 64, "Screen: %d x %d, black and white", SCREEN_WIDTH, SCREEN_HEIGHT);
 	snprintf(lines[5], 64, "Memory: %s%ld KB for programs, %ld KB free", mem, total, avail);
+#if NUGGET_X68K
+	snprintf(lines[6], 64, "System: Linux %s, Nano-X, BusyBox", rel);
+#else
 	snprintf(lines[6], 64, "System: Linux %s without an MMU, Nano-X, BusyBox", rel);
+#endif
 	snprintf(lines[7], 64, "Desktop: Nugget Advanced Desktop System (NADS)");
 	snprintf(lines[8], 64, "Running for %s", up);
 	nlines = 9;
@@ -141,7 +154,7 @@ int main(void)
 	H = 14 + nlines * (fh + 2) + 46;
 	/* centred, as it was (the frame there: a border round it, the caption) */
 	win = GrNewWindowEx(GR_WM_PROPS_APPWINDOW | GR_WM_PROPS_NORESIZE | GR_WM_PROPS_NOAUTOMOVE,
-			    "About", GR_ROOT_WINDOW_ID, (512 - W - 2) / 2, (342 - H - 22) / 2,
+			    "About", GR_ROOT_WINDOW_ID, (SCREEN_WIDTH - W - 2) / 2, (SCREEN_HEIGHT - H - 22) / 2,
 			    W, H, WHITE);
 	GrSelectEvents(win, GR_EVENT_MASK_EXPOSURE | GR_EVENT_MASK_BUTTON_DOWN |
 		       GR_EVENT_MASK_BUTTON_UP | GR_EVENT_MASK_KEY_DOWN | GR_EVENT_MASK_CLOSE_REQ);

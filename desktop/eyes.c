@@ -38,7 +38,7 @@ static struct eyes big = { 30, 40, 2, 5, GAP, GAP, GAP, 0, 0, 0, { 99, 99 } };
 static struct eyes small = { 15, 22, 1, 2, 10, 5, 2, 0, 0, 0, { 99, 99 } };
 static GR_WINDOW_ID win;
 static GR_GC_ID gc;
-static int mx = 256, my = 171;		/* the pointer */
+static int mx = SCREEN_WIDTH / 2, my = SCREEN_HEIGHT / 2;		/* the pointer */
 
 static int words(const struct eyes *e)
 {
