@@ -99,10 +99,14 @@ echo "root: $(du -sk $R | cut -f1) KB"
 # the apps and games: make-floppy.sh's list
 A=$W/apps N=$U/nugapp
 rm -rf $A && mkdir -p $A/Applications $A/Games
-# (no odd_check: the games' own drawing takes odd pointers and steps to even)
 app() {	# out stack flags sources...
   local o=$1 s=$2 f=$3; shift 3
   ${CROSS}gcc $UFLAGS -DX68000 -I$N -I$F $f -o "$o" "$@" $N/nugapp.c $U/str68000.S || return 1
+  # (Super Action Guy and Time Guy 3D: pointers left odd on purpose, their
+  # displacements odd too, so that the two are even together)
+  case "$o" in *"/Super Action Guy"|*"/Time Guy 3D") ;; *)
+    odd_check "$o.gdb" || { echo "$o: odd addresses (above): left out" >&2; rm -f "$o" "$o.gdb"; return 0; } ;;
+  esac
   # (a GOT slot read in part: gcc's bug, build-app.sh's check)
   if ${CROSS}objdump -d "$o.gdb" | awk '/^[0-9a-f]+ </ { s = $2 ~ /^<\.L/ } !s' |
      grep -E '\s[a-z]+[wb]\s+%a5@\([0-9]*\)' | grep -vE '%a5@\([0-9]*\)@' |

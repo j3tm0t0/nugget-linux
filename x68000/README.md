@@ -29,6 +29,9 @@ its mouse events. At the console, Enter, then `nugdesk`.
   the kernel puts the parts that changed on the screen (`NUGFB_PUT`).
 - So no app draws on the screen itself. The two games that need the whole
   screen, **Legend of Moof and Super Action Guy, don't run**.
+  Time Guy 3D runs in its window, through the desktop: slow (3 frames a second).
+  GB Emu opens; not tried with a ROM.
 - The toolchain needs `docker/patches/gcc` (`build-cc1.sh`): without it
-  programs read words at odd addresses. The build checks for that.
+  programs read words at odd addresses. The build checks for that (but for
+  two games whose own code tells odd from even).
 - No sound, no network.
