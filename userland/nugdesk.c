@@ -1566,7 +1566,8 @@ static void ptr_hide_r0(struct rect r)
 	for (row = 0; row < 16 && under_y + row < SH; row++)
 		for (b = 0; b < 3 && (under_x >> 3) + b < STRIDE; b++)
 			if (under_y + row >= 0 && (under_x >> 3) + b >= 0) {
-				u8 *p = &fb[(under_y + row) * STRIDE + (under_x >> 3) + b], m = under_m[row][b];
+				/* (scr_fb: fb may be a band of it, an app's batch drawn) */
+				u8 *p = &scr_fb[(under_y + row) * STRIDE + (under_x >> 3) + b], m = under_m[row][b];
 
 				*p = (*p & ~m) | (under[row][b] & m);
 			}
@@ -1644,7 +1645,7 @@ static void ptr_show(void)
 					int bx = (ox >> 3) + b;
 
 					if (bx >= 0 && bx < STRIDE && under_m[r][b]) {
-						u8 *p = fb + row * STRIDE + bx;
+						u8 *p = scr_fb + row * STRIDE + bx;
 
 						*p = (*p & ~under_m[r][b]) | (under[r][b] & under_m[r][b]);
 					}
@@ -1664,7 +1665,7 @@ static void ptr_show(void)
 					if (near)
 						bm &= ~ptr_lease_bits(row, bx);	/* (over a leased window: its app's) */
 #endif
-					p = fb + row * STRIDE + bx;
+					p = scr_fb + row * STRIDE + bx;
 					nu[r][b] = *p;
 					nm[r][b] = bm;
 					*p = (*p & ~bm) | (bv & bm);
@@ -5101,7 +5102,11 @@ static void about(void)
 	strcpy(a->lines[0], "Nugget Linux 68K 0.6");
 	p = put_str(a->lines[3], "Computer: ");
 	p = put_str(p, mac_model());
+#ifdef X68000
+	put_str(p, ", Motorola 68000");
+#else
 	put_str(p, ", Motorola 68000 at 7.83 MHz");
+#endif
 	strcpy(a->lines[4], 
 #ifdef X68000
 	       "Screen: 768 x 512, black and white"
