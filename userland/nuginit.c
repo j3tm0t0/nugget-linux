@@ -50,6 +50,9 @@ static struct {
 	int absent;		/* no such terminal or program here */
 } kept[] = {
 	{ "/dev/tty1", "/bin/sh", { "-sh", 0 } },
+#ifdef X68000
+	{ "/dev/ttyX0", "/bin/askfirst", { "askfirst", 0 } },
+#endif
 	{ "/dev/ttyS0", "/bin/askfirst", { "askfirst", 0 } },
 };
 #define NKEPT	(sizeof(kept) / sizeof(kept[0]))
@@ -98,6 +101,16 @@ int main(void)
 	sigaction(SIGTERM, &sa, 0);
 	signal(SIGINT, SIG_IGN);	/* (Ctrl-Alt-Del) */
 
+#ifdef X68000			/* (from an initramfs: the kernel mounts no /dev) */
+	mount("dev", "/dev", "devtmpfs", 0, 0);
+	if (open("/dev/console", O_RDWR) >= 0) {
+		dup2(3, 0);
+		dup2(3, 1);
+		dup2(3, 2);
+		close(3);
+	}
+	mount("sys", "/sys", "sysfs", 0, 0);
+#endif
 	mount("proc", "/proc", "proc", 0, 0);
 	mount("tmp", "/tmp", "ramfs", 0, 0);
 	syscall(SYS_syslog, 8, 0, 4);	/* the console log level: warnings up */

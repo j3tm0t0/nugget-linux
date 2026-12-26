@@ -90,3 +90,6 @@ snow/
 /doom/Doom64KB/
 /doom/wad/
 /doom/build/
+
+# the X68000 port: disks, emulator, ROMs, logs
+/x68000/build/
