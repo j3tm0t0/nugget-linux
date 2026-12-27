@@ -25,16 +25,19 @@ done < busybox.links
 ln -sf /bin/busybox $R/sbin/init
 m68k-musl-gcc -static -Os -o $R/bin/evdump $X/tools/evdump.c
 m68k-musl-gcc -static -Os -o $R/bin/fptest $X/tools/fptest.c
+m68k-musl-gcc -static -Os -o $R/bin/swaptest $X/tools/swaptest.c
 install -m 755 $X/tools/pstat $R/bin/pstat
 m68k-musl-gcc -static -Os -o $R/bin/fbtest $X/tools/fbtest.c
 { printf '\033[H\033[2J'; awk '{ sub(/[ \t]+$/, ""); print }' /nugget/asciilogo.txt; echo; } > $R/etc/banner
 # The root is mounted read-only (as the Plus's ROMfs): /tmp is ramfs,
-# swap is its own disk. (remount,rw to change it: ID 1 is writable.)
+# swap is its own disk, and the Mac (HFS) one ID 3 (/dev/hd0, as the desktop
+# looks for it). (remount,rw to change it: ID 1 is writable.)
 cat > $R/etc/inittab <<'TAB'
 ::sysinit:/bin/dmesg -n 4
 ::sysinit:/bin/mount -t proc proc /proc
 ::sysinit:/bin/mount -t ramfs tmp /tmp
 ::sysinit:/bin/sh -c '[ -b /dev/sdc ] && swapon /dev/sdc'
+::sysinit:/bin/sh -c '[ -b /dev/sdd ] && ln -s sdd /dev/hd0'
 ::sysinit:/bin/cat /etc/banner
 ::sysinit:/bin/echo 'Nugget Linux on the X68030.'
 tty1::respawn:-/bin/sh

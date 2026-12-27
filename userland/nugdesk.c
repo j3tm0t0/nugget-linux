@@ -100,7 +100,7 @@ typedef unsigned short GR_BITMAP;
 #define SW	768
 #define SH	512
 #define STRIDE	128		/* (the text VRAM's rows: 1024 pixels) */
-#define MACHINE	"X68000"
+#define MACHINE	"X68000"		/* (-DX68030 too, x68030/: an MMU, the screen mapped) */
 #else
 #define SW	512
 #define SH	342
@@ -781,7 +781,11 @@ static unsigned rd16(const u8 *p) { return p[0] << 8 | p[1]; }
 static const char *mac_model(void)
 {
 #ifdef X68000
+#ifdef X68030
+	return "Sharp X68030";
+#else
 	return "Sharp X68000";
+#endif
 #endif
 	if (rd16(ROM_BASE + 8) == 0x0075)
 		return "Macintosh Plus";
@@ -1481,11 +1485,16 @@ static void scr_touch(struct rect r);	/* (a leased window's: taken back first) *
  * (NUGFB_PUT: x68000/kernel/patch-kernel.py). What's changed: whatever the
  * pointer was hidden for (ptr_hide_r, before any drawing), and the pointer
  * itself; put when it's shown again (ptr_show), and before any wait.
+ * On the X68030 the MMU lets us map it (scr_vram), and we copy them there
+ * ourselves.
  */
 struct nugfb_put { const void *src; u16 x, y, w, h; };
 #define NUGFB_PUT _IOW('F', 0xa0, struct nugfb_put)
 #define NDIRTY	8
 static int fb_fd;			/* (/dev/fb0: below) */
+#ifdef X68030
+static u8 *scr_vram;
+#endif
 static struct rect dirty[NDIRTY];
 static int ndirty;
 
@@ -1526,6 +1535,22 @@ static void scr_flush(void)
 {
 	int i;
 
+#ifdef X68030
+	for (i = 0; i < ndirty; i++) {		/* (whole longs: scr_dirty) */
+		int n = (dirty[i].x1 - dirty[i].x0) >> 5, k, y;
+
+		for (y = dirty[i].y0; y < dirty[i].y1; y++) {
+			long o = (long)y * STRIDE + (dirty[i].x0 >> 3);
+			volatile u32 *d = (volatile u32 *)(scr_vram + o);
+			const u32 *f = (const u32 *)(scr_fb + o);
+
+			for (k = n; k > 0; k--)
+				*d++ = *f++;
+		}
+	}
+	ndirty = 0;
+	return;
+#endif
 	for (i = 0; i < ndirty; i++) {
 		struct nugfb_put p = { scr_fb, dirty[i].x0 >> 3, dirty[i].y0,
 				       (dirty[i].x1 - dirty[i].x0) >> 3, dirty[i].y1 - dirty[i].y0 };
@@ -5103,7 +5128,11 @@ static void about(void)
 	p = put_str(a->lines[3], "Computer: ");
 	p = put_str(p, mac_model());
 #ifdef X68000
+#ifdef X68030
+	put_str(p, ", Motorola 68030");
+#else
 	put_str(p, ", Motorola 68000");
+#endif
 #else
 	put_str(p, ", Motorola 68000 at 7.83 MHz");
 #endif
@@ -5138,7 +5167,11 @@ static void about(void)
 		*p = 0;
 	}
 #ifdef MACPLUS
+#ifdef X68030
+	put_str(p, " with an MMU, BusyBox");
+#else
 	put_str(p, " without an MMU, BusyBox");
+#endif
 #else
 	put_str(p, " with the Lisa's MMU, BusyBox");
 #endif
@@ -5181,6 +5214,17 @@ static int free_runs = -1;		/* (-1: not looked yet) */
  * slurp's buffer) */
 static long free_run(void)
 {
+#ifdef X68030			/* (an MMU: any pages do, and the programs' own go to swap) */
+	{
+		char *a = strstr(slurp("/proc/meminfo"), "MemAvailable:");
+
+		free_runs = 1;
+		if (!a)
+			return 0;
+		a += 13;
+		return (long)pnum(&a) * 1024;
+	}
+#endif
 	char b[1600], *p;
 	int fd = open("/proc/meminfo", O_RDONLY), n = 0;
 
@@ -21363,6 +21407,11 @@ int main(int argc, char **argv)
 		fb = malloc(STRIDE * SH);
 		if (!fb)
 			fb = MAP_FAILED;
+#ifdef X68030
+		scr_vram = mmap(0, STRIDE * SH, PROT_READ | PROT_WRITE, MAP_SHARED, fbfd, 0);
+		if (scr_vram == MAP_FAILED)
+			fb = MAP_FAILED;
+#endif
 	}
 #else
 	fb = mmap(0, fix.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fbfd, 0);

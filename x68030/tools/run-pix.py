@@ -19,6 +19,7 @@ p.add_argument('out', type=Path)
 p.add_argument('id0', type=Path)
 p.add_argument('id1', type=Path)
 p.add_argument('id2', type=Path, nargs='?')
+p.add_argument('--id3', type=Path, help='the HFS disk')
 p.add_argument('--frames', type=int, default=6000)
 p.add_argument('--ram', type=int, default=4)
 p.add_argument('--port', type=int, default=54470)
@@ -43,6 +44,7 @@ cmd = [str(a.emu), '--cpu', '68030', *([] if a.fpu else ['--no-fpu']),
        '--sram', str(a.out / 'sram.dat'), '--state-dir', str(a.out / 'states'),
        '--ipl', str(emu / 'iplrom30.dat'), '-r', str(emu / 'roms'),
        '--sc', '0', str(a.id0), '--sc', '1', str(a.id1), *(['--sc', '2', str(a.id2)] if a.id2 else []),
+       *(['--sc', '3', str(a.id3)] if a.id3 else []),
        '--screenshot', str(a.out / 'screen.ppm')]
 if a.type:
     cmd += ['--type', a.type]
