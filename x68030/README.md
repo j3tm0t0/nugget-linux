@@ -2,8 +2,9 @@
 
 Nugget Linux's shell and its desktop, NugDesk, on a Sharp X68030: 68030 at 25 MHz
 with its MMU, 4 MB of RAM, with or without a 68881/68882 (the boot loader
-looks; without one the kernel emulates it), booting from SCSI. It runs on a real X68030 (2026-12-02: 68030 25 MHz,
-68882, 4 MB, BlueSCSI) and in the pix68k emulator.
+looks; without one the kernel emulates it), booting from SCSI. It runs on a real
+X68030 (68030 25 MHz, 68882, 4 MB, BlueSCSI; NugDesk with the mouse since
+2026-12-27: Time Guy 3D at 9 fps) and in the pix68k emulator.
 
 ## What's different from the Mac Plus
 
@@ -32,7 +33,7 @@ There are two desktops:
   68000 code would need the 68030's instruction cache flushed), nor Legend
   of Moof and Super Action Guy (they take the whole screen).
 - `desktop`: the Nano-X one, the Plus's until 0.6 (`desktop/Makefile.nugget`,
-  `TARGET=x68030`), kept until NugDesk has run on the real machine. It
+  `TARGET=x68030`), still here. It
   doesn't read the Mac ROM's Chicago font and cursors, and its programs lay
   out by `SCREEN_WIDTH` and `SCREEN_HEIGHT`.
 
@@ -110,9 +111,6 @@ checks what comes back from swap.
 
 ## Not done yet
 
-- NugDesk hasn't been tried on the real X68030, only in pix68k.
-- On the real X68030 the keyboard has been tried (the shell, and the
-  desktop's Terminal), not a mouse.
 - No floppies: the file manager's Mac disks, Floppy Saver and NuggetInstall
   are the Plus's (800K HFS through the IWM). The X68030's 1.2 MB drives have
   no driver.
