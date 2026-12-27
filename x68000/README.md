@@ -1,8 +1,11 @@
 # Nugget Linux on the X68000 (68000, no MMU)
 
 NugDesk and the 0.6 apps on a 68000 X68000 with SCSI inside: 768 x 512, 12 MB,
-aimed at a Compact XVI at 24 MHz. **Run in an emulator only so far** (pix68k,
-68000 at 24 MHz, 12 MB); not on a real machine yet.
+run in an emulator (pix68k, 68000 at 24 MHz, 12 MB) and, on 2026-12-27, on a
+real Compact XVI (REDZONE, 24 MHz, 12 MB, a BlueSCSI v2): it boots, the
+desktop comes up, the mouse (on the body's connector) and the keyboard work,
+and a file written to the HFS disk was there on the SD card afterwards. The
+apps were mostly tried in the emulator only.
 
 The kernel is linux-pro68k's (its 68000 X68000 port, a private repository):
 taken from its checkout at build time, with `kernel/` here added to it.
@@ -21,7 +24,10 @@ then `x68000/build.sh` on the host, each time. It leaves in `build/media`:
 - `nugget-id1.hds`: SCSI ID 1, the HFS disk "Nugget HD", the only one written
 
 `tools/run-pix.py` boots them in the emulator; `tools/mouse-plan.py` makes
-its mouse events. At the console, Enter, then `nugdesk`.
+its mouse events. Type `nugdesk` at the machine's own keyboard: started from
+the serial shell in the background it has no keyboard (the keys go to the
+screen's shell). Close it with Option-Q, not `kill`: it takes a TERM as the
+system going down, and waits.
 
 ## What differs from the Plus
 
