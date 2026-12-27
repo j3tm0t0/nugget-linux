@@ -23,8 +23,9 @@ internal MB89352, PIO), `x68k-video.c` (text VRAM framebuffer) and
 on the SCSI disk and the 68030 stage2). Nugget adds `x68k-mouse.c`, the
 keyboard and mouse interrupts in `x68k-mmu.c`, and several writable SCSI IDs.
 
-The desktop is built from the same sources as the Plus's
-(`desktop/Makefile.nugget`, `TARGET=x68030`); on the X68030 it doesn't read
+The desktop here is the Nano-X one, NADS (`desktop/Makefile.nugget`,
+`TARGET=x68030`): the Plus's until 0.6, whose NugDesk (`userland/nugdesk.c`)
+took its place. On the X68030 it doesn't read
 the Mac ROM's Chicago font and cursors (it has the fixed font and its own
 cursors), and the desktop's programs lay out by `SCREEN_WIDTH` and
 `SCREEN_HEIGHT`.

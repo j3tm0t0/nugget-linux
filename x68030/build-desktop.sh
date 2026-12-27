@@ -9,7 +9,7 @@ R=/work/rootfs
 export PATH=/work/musl/bin:$PATH
 # libhfs: hfsutils 3.2.6 with Nugget's changes (hfs/hfsutils.patch)
 H=/work/hfsutils
-if [ ! -f $H/libhfs/libhfs.a ]; then
+if [ ! -f $H/libhfs/libhfs.a ] || ! sha256sum -c --quiet --status $H/nugget.stamp 2>/dev/null; then
   T=/work/hfsutils_3.2.6.orig.tar.gz
   [ -f $T ] || curl -fsSL --retry 3 -o $T http://deb.debian.org/debian/pool/main/h/hfsutils/hfsutils_3.2.6.orig.tar.gz
   echo "bc9d22d6d252b920ec9cdf18e00b7655a6189b3f34f42e58d5bb152957289840  $T" | sha256sum -c --quiet -
@@ -18,6 +18,7 @@ if [ ! -f $H/libhfs/libhfs.a ]; then
   (cd $H/libhfs && CC=m68k-musl-gcc AR=m68k-musl-ar RANLIB=m68k-musl-ranlib \
      CFLAGS="-Os -m68030 -ffunction-sections -fdata-sections -DNUGGET=1 -std=gnu89 -Wno-implicit-int -Wno-implicit-function-declaration" \
      ./configure --host=m68k-linux --build=x86_64-linux >/dev/null && make -s libhfs.a)
+  sha256sum $N/hfs/hfsutils.patch > $H/nugget.stamp
 fi
 S=/work/nanox
 rm -rf $S && mkdir -p $S && cp -a /work/microwindows/src/. $S/

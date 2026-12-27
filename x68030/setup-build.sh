@@ -1,7 +1,8 @@
 #!/bin/bash
 # In the nugget-x68030 container, once: the sources in /work and musl for
 # the 68030 in /work/musl (m68k-musl-gcc: Debian's m68k-linux-gnu-gcc with
-# musl's specs), with the kernel's headers.
+# musl's specs), with the kernel's headers. Again after a merge that changed
+# desktop/microwindows.patch: it's put on afresh.
 set -e
 cd /work
 get() { [ -f "$2" ] || curl -fsSL --retry 3 -o "$2" "$1"; echo "$3  $2" | sha256sum -c --quiet -; }
@@ -11,8 +12,13 @@ get https://busybox.net/downloads/busybox-1.36.1.tar.bz2 busybox-1.36.1.tar.bz2 
 [ -d linux-7.3.4 ] || tar xf linux-7.3.4.tar.xz
 if [ ! -d microwindows ]; then
   git clone -q https://github.com/ghaerr/microwindows.git
-  git -C microwindows checkout -q 3b20527
-  git -C microwindows apply /nugget/desktop/microwindows.patch
+fi
+P=/nugget/desktop/microwindows.patch
+if ! sha256sum -c --quiet --status microwindows.stamp 2>/dev/null; then
+  git -C microwindows checkout -qf 3b20527
+  git -C microwindows clean -qfdx
+  git -C microwindows apply $P
+  sha256sum $P > microwindows.stamp
 fi
 if [ ! -x musl/bin/m68k-musl-gcc ]; then
   rm -rf musl-1.2.5 && tar xf musl-1.2.5.tar.gz && cd musl-1.2.5

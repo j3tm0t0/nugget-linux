@@ -152,7 +152,7 @@ int main(void)
 	if (W > 500)
 		W = 500;
 	H = 14 + nlines * (fh + 2) + 46;
-	/* centred, as it was (the frame there: a border round it, the caption) */
+	/* centered, as it was (the frame there: a border round it, the caption) */
 	win = GrNewWindowEx(GR_WM_PROPS_APPWINDOW | GR_WM_PROPS_NORESIZE | GR_WM_PROPS_NOAUTOMOVE,
 			    "About", GR_ROOT_WINDOW_ID, (SCREEN_WIDTH - W - 2) / 2, (SCREEN_HEIGHT - H - 22) / 2,
 			    W, H, WHITE);

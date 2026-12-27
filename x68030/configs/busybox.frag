@@ -5,6 +5,8 @@ CONFIG_STATIC=y
 CONFIG_EXTRA_CFLAGS=""
 CONFIG_EXTRA_LDFLAGS=""
 # CONFIG_NOMMU is not set
+# init: BusyBox's (the Plus's since 0.6 is userland/nuginit.c)
+CONFIG_INIT=y
 CONFIG_SWAPON=y
 CONFIG_SWAPOFF=y
 CONFIG_MKSWAP=y
