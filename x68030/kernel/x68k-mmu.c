@@ -12,6 +12,11 @@
 #include <linux/tty_driver.h>
 #include <linux/tty_flip.h>
 #include <linux/timer.h>
+#include <linux/delay.h>
+#include <linux/kd.h>
+#include <linux/reboot.h>
+#include <linux/console_struct.h>
+#include <linux/vt_kern.h>
 #include <asm/machdep.h>
 #include <asm/setup.h>
 #include <asm/traps.h>
@@ -33,7 +38,68 @@ static void console_write(struct console *co, const char *s, unsigned int n)
 static struct tty_driver *x68k_console_device(struct console *co, int *idx) { *idx=0; return driver; }
 static struct console con = { .name="ttyX", .write=console_write, .device=x68k_console_device,
  .flags=CON_PRINTBUFFER, .index=-1 };
-static void halt(void) { local_irq_disable(); puts_serial("\nX680x0 MMU test halted. Reset to restart.\n"); for (;;) asm volatile("stop #0x2700"); }
+static void halt(void) { local_irq_disable(); puts_serial("\nX68030: halted.\n"); for (;;) asm volatile("stop #0x2700"); }
+/* Restart: the MMU and caches off, then in at the IPL ROM's reset entry,
+ * which executes RESET (the devices) itself, as NetBSD/x68k does. RAM and
+ * I/O are mapped 1:1, so this code goes on running as the MMU goes off. D0
+ * and D1 must not be the ROM's own "reset" magic numbers (0 is no magic). */
+static void restart(void)
+{
+ static const u32 zero[2];
+ local_irq_disable();
+ puts_serial("\nX68030: restarting.\n");
+ mdelay(2); /* the last bytes, before the SCC is reset */
+ asm volatile(
+  "movew #0x2700,%%sr\n"
+  "movel #0x808,%%d0\n" /* both caches cleared, and off */
+  "movec %%d0,%%cacr\n"
+  "pmove %0@,%%tc\n"
+  ".chip 68030\n"
+  "pmove %0@,%%tt0\n"
+  "pmove %0@,%%tt1\n"
+  ".chip 68k\n"
+  "moveq #0,%%d0\n"
+  "moveq #0,%%d1\n"
+  "movec %%d0,%%vbr\n"
+  "moveal 0xff0000,%%sp\n"
+  "moveal 0xff0004,%%a0\n"
+  "jmp %%a0@\n"
+  : : "a" (zero) : "d0", "d1");
+ unreachable();
+}
+/* Power off: system port 6 takes 00, 0F, 0F, and acts only with the front
+ * switch off (Inside X68000 p. 520). With it on, say so, and go on trying:
+ * the switch then turns the machine off. Before that, a desktop's graphics
+ * console back to text, so the message is seen (here still in a context
+ * that may sleep). */
+static int power_off_prepare(struct sys_off_data *data)
+{
+ struct vc_data *vc;
+ console_lock();
+ vc=vc_cons[fg_console].d;
+ if (vc && vc->vc_mode!=KD_TEXT) { vc->vc_mode=KD_TEXT; do_unblank_screen(1); }
+ console_unlock();
+ return NOTIFY_DONE;
+}
+static int power_off(struct sys_off_data *data)
+{
+ int n;
+ local_irq_disable();
+ REG(0xe8a01f)=0x0c; /* the clock's alarm output off, or it holds the power on */
+ for (n=0;; ++n) {
+  REG(0xe8e00f)=0x00; REG(0xe8e00f)=0x0f; REG(0xe8e00f)=0x0f;
+  mdelay(100);
+  if (n==10) pr_emerg("It is now safe to turn off the power switch.\n");
+ }
+ return NOTIFY_DONE;
+}
+static int __init power_init(void)
+{
+ register_sys_off_handler(SYS_OFF_MODE_POWER_OFF_PREPARE,SYS_OFF_PRIO_DEFAULT,power_off_prepare,NULL);
+ register_sys_off_handler(SYS_OFF_MODE_POWER_OFF,SYS_OFF_PRIO_DEFAULT,power_off,NULL);
+ return 0;
+}
+device_initcall(power_init);
 #define TIMER_IRQ (IRQ_USER+5)
 #define SERIAL_IRQ (IRQ_USER+0x30)
 /* Vector 0x6c: internal MB89352 SPC, level 1. */
@@ -124,7 +190,7 @@ void __init config_BSP(char *command, int len)
  wr(9,0xc0); wr(4,0x44); wr(1,0); wr(3,0xc0); wr(5,0x60);
  wr(10,0); wr(11,0x50); wr(12,((5000000U+16U*78125)/(32U*78125))-2); wr(13,0); wr(14,3);
  wr(3,0xc1); wr(5,0xea); wr(9,0);
- mach_sched_init=timer_init; mach_init_IRQ=x68k_irq_init; mach_get_model=get_model; mach_reset=halt; mach_halt=halt;
+ mach_sched_init=timer_init; mach_init_IRQ=x68k_irq_init; mach_get_model=get_model; mach_reset=restart; mach_halt=halt;
  register_console(&con);
  pr_info("X680x0 MMU BSP: kernel MMU enabled, SCC-A %d 8N1\n", 78125);
 }

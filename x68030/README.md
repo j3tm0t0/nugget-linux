@@ -37,6 +37,14 @@ There are two desktops:
   doesn't read the Mac ROM's Chicago font and cursors, and its programs lay
   out by `SCREEN_WIDTH` and `SCREEN_HEIGHT`.
 
+Restart (or `reboot`) goes back in at the IPL ROM and boots again. Shut Down
+(or `poweroff`) turns the machine off if the front switch is off; with it on,
+which is how it was started, the console says "It is now safe to turn off the
+power switch." and the switch then does it. (Restart and the message are
+checked in pix68k, which has no power to turn off; neither on the real
+machine yet.) NugMon shows Avail, the memory programs can have, where the
+Macs' shows the largest free block, and the swap in use.
+
 ## Memory
 
 The kernel is 1.77 MB, leaving 2340 KB. At the shell ~750 KB is free. With

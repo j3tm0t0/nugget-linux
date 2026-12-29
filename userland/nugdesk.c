@@ -100,7 +100,11 @@ typedef unsigned short GR_BITMAP;
 #define SW	768
 #define SH	512
 #define STRIDE	128		/* (the text VRAM's rows: 1024 pixels) */
-#define MACHINE	"X68000"		/* (-DX68030 too, x68030/: an MMU, the screen mapped) */
+#ifdef X68030			/* (x68030/, -DX68000 too: an MMU, the screen mapped) */
+#define MACHINE	"X68030"
+#else
+#define MACHINE	"X68000"
+#endif
 #else
 #define SW	512
 #define SH	342
@@ -5298,7 +5302,10 @@ static void mon_sample(struct mon *m)
 		m->total_k = si.totalram * si.mem_unit / 1024;
 	}
 	m->block_k = block_largest() / 1024;
-#ifndef MACPLUS
+#ifdef X68030
+	if (!sysinfo(&si))
+		m->swap_k = (si.totalswap - si.freeswap) * si.mem_unit / 1024;
+#elif !defined(MACPLUS)
 	p = slurp("/proc/lisaswap");	/* (KB out on the ProFile) */
 	m->swap_k = pnum(&p);
 #endif
@@ -5348,8 +5355,12 @@ static void mon_draw(struct win *w, struct rect r)
 	fill(x + 5, y + 1, x + 5 + bw, y + 7, BLACK);
 	fill(x + 5 + bw, y + 1, x + MON_W - 5, y + 7, WHITE);
 	y += 11;
+#ifdef X68030			/* (free_run's: what programs can have, in pages) */
+	mon_line(x + 4, y, "Avail ", m->block_k, "K");
+#else
 	mon_line(x + 4, y, "Block ", m->block_k, "K");
-#ifndef MACPLUS
+#endif
+#if !defined(MACPLUS) || defined(X68030)
 	y += FH;
 	mon_line(x + 4, y, "Swap ", m->swap_k, "K");
 #endif
@@ -5393,7 +5404,7 @@ static const struct win_ops mon_ops = { mon_draw, NULL, plain_close, NULL, mon_t
 
 static void nugmon(void)
 {
-#ifdef MACPLUS
+#if defined(MACPLUS) && !defined(X68030)
 	struct win *w = new_win(MON_W, 3 + FH + GH + 4 + FH + 11 + FH + 3, "NugMon", &mon_ops);
 #else
 	struct win *w = new_win(MON_W, 3 + FH + GH + 4 + FH + 11 + 2 * FH + 3, "NugMon", &mon_ops);
@@ -20291,8 +20302,25 @@ static int mtitle_at(int x, int y)
 
 static void hfsd_stop(void);
 
+/* which it is, for our notice at TERM (nuginit's to write; the X68030's
+ * init is busybox's, which doesn't) */
+static void going_note(const char *what)
+{
+#ifdef X68030
+	int fd = open("/tmp/.shutdown", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+
+	if (fd >= 0) {
+		write(fd, what, strlen(what));
+		close(fd);
+	}
+#else
+	(void)what;
+#endif
+}
+
 static void do_restart(void)
 {
+	going_note("reboot\n");
 	hfsd_stop();
 	kill(1, SIGTERM);	/* (as reboot: init's) */
 }
@@ -20333,6 +20361,7 @@ out:
 
 static void do_shutdown(void)
 {
+	going_note("off\n");
 	hfsd_stop();
 	kill(1, SIGUSR2);	/* (as poweroff) */
 }
