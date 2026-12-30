@@ -818,8 +818,12 @@ static void show(void)
 	unsigned char *s = nug_screen_at(win, x0, y0, x0 + dw, y0 + dh, &stride);
 
 	if (!s) {
+#ifdef X68000	/* (always so there: many rows a message) */
+		nug_bits_stride(win, x0, y0, dw, dh, (const unsigned short *)fb2, w2 / 2, NUG_COPY);
+#else
 		for (y = 0; y < dh; y++)
 			nug_bits(win, x0, y0 + y, dw, 1, (const unsigned short *)(fb2 + y * w2), NUG_COPY);
+#endif
 		return;
 	}
 	s += y0 * stride + vxb;
@@ -2949,10 +2953,14 @@ int main(void)
 			full_flip();
 			continue;
 		}
+#ifndef X68000			/* (there no app draws on the screen itself: through the desktop) */
 		if (nug_front(win))
+#endif
 			show();
 		status(t < note_t ? note : msg && (msg_t == 0 || t < msg_t) ? msg : NULL, fps);
+#ifndef X68000
 		if (!nug_front(win))
 			usleep(50000);		/* (not ours, behind: no hurry) */
+#endif
 	}
 }

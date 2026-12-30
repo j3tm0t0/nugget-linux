@@ -97,6 +97,12 @@ rep('''	for (d = 0; d < 2; d++)
 		f->v[f->nv].drive = 0;		/* (the ProFile: drive 0, pfs -s) */
 		f->nv++;
 	}''')
+# (not from a draw: fill has no window then, and the old caret stayed)
+rep('''		fill(cx, cy, cx + 1, cy + FH, INVERT);
+	} else
+		ne_paint(cr);''', '''		nug_fill(EW->id, cx, cy, cx + 1, cy + FH, NUG_INVERT);
+	} else
+		ne_paint(cr);''')
 rep(between('	/* the caret blinks (in front) */', '\n}\n'),
     '''	/* (the caret doesn't blink: each blink would be a row drawn again,
 	 * the desktop's work, twice a second) */''')

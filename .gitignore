@@ -139,3 +139,6 @@ classic/src/
 
 # X68030 port: emulator, ROMs, media, logs
 /x68030/build/
+
+# the X68000 port: disks, emulator, ROMs, logs
+/x68000/build/

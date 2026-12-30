@@ -182,6 +182,11 @@ static int scr_sw = 512, scr_sh = 342, scr_stride = 64;
 #ifndef MACHINE			/* (x68030/: its own) */
 #define MACHINE	"Macintosh"
 #endif
+#elif defined(X68000)			/* (the X68000 port, x68000/: as the Plus's set, but) */
+#define SW	768
+#define SH	512
+#define STRIDE	128		/* (the text VRAM's rows: 1024 pixels) */
+#define MACHINE	"X68000"
 #else
 #define SW	512
 #define SH	342
@@ -1459,6 +1464,9 @@ static void rom_map(void)
 #else
 static const char *mac_model(void)
 {
+#ifdef X68000
+	return "Sharp X68000";
+#endif
 	if (rd16(ROM_BASE + 8) == 0x0075)
 		return "Macintosh Plus";
 	return memcmp(ROM_BASE, ROM_BASE + 0x40000, 64) ? "Macintosh Classic" : "Macintosh SE";
@@ -1473,10 +1481,12 @@ static const u8 *rom_font(void)
 	unsigned long m;
 	int nt, i, j;
 
+#ifdef X68000
+	return NULL;			/* (no Mac ROM: the 6x11, as on the Lisa) */
+#endif
 	if (!r)				/* (the SE/30's: not mapped) */
 		return NULL;
 	m = rd32(r + 0x1a);		/* the resource map's offset */
-
 	if (m < 0x100 || m + 4 + 32 > ROM_SIZE)
 		return NULL;
 	if (rd16(r + 8) >= 0x0300) {
@@ -2474,6 +2484,72 @@ static int under_x, under_y;	/* (under_x: its byte's, by 8) */
 static int under_px;			/* (its x, to the pixel, as drawn) */
 
 static void scr_touch(struct rect r);	/* (a leased window's: taken back first) */
+
+#ifdef X68000
+/*
+ * The X68000 gives a user program a bus error on the video RAM, so the
+ * screen here (fb, scr_fb) is a copy of it in our own memory, laid out as
+ * the text VRAM is, and the kernel puts its changed parts on the screen
+ * (NUGFB_PUT: x68000/kernel/patch-kernel.py). What's changed: whatever the
+ * pointer was hidden for (ptr_hide_r, before any drawing), and the pointer
+ * itself; put when it's shown again (ptr_show), and before any wait.
+ */
+struct nugfb_put { const void *src; u16 x, y, w, h; };
+#define NUGFB_PUT _IOW('F', 0xa0, struct nugfb_put)
+#define NDIRTY	8
+static int fb_fd;			/* (/dev/fb0: below) */
+static struct rect dirty[NDIRTY];
+static int ndirty;
+
+static void scr_dirty(struct rect r)
+{
+	int i, best = 0;
+	long cost = 0;
+
+	r = r_and(r, R(0, 0, SW, SH));
+	if (r_empty(r))
+		return;
+	r.x0 &= ~31;			/* (it's put by the long) */
+	r.x1 = (r.x1 + 31) & ~31;
+	for (i = 0; i < ndirty; i++) {
+		struct rect *d = &dirty[i];
+		struct rect u = R(min(d->x0, r.x0), min(d->y0, r.y0), max(d->x1, r.x1), max(d->y1, r.y1));
+		long more = (long)(u.x1 - u.x0) * (u.y1 - u.y0) - (long)(d->x1 - d->x0) * (d->y1 - d->y0);
+
+		/* (no dearer together than apart: one) */
+		if (more <= (long)(r.x1 - r.x0) * (r.y1 - r.y0)) {
+			*d = u;
+			return;
+		}
+		if (!i || more < cost) {
+			cost = more;
+			best = i;
+		}
+	}
+	if (ndirty < NDIRTY) {
+		dirty[ndirty++] = r;
+		return;
+	}
+	dirty[best] = R(min(dirty[best].x0, r.x0), min(dirty[best].y0, r.y0),
+			max(dirty[best].x1, r.x1), max(dirty[best].y1, r.y1));
+}
+
+static void scr_flush(void)
+{
+	int i;
+
+	for (i = 0; i < ndirty; i++) {
+		struct nugfb_put p = { scr_fb, dirty[i].x0 >> 3, dirty[i].y0,
+				       (dirty[i].x1 - dirty[i].x0) >> 3, dirty[i].y1 - dirty[i].y0 };
+
+		ioctl(fb_fd, NUGFB_PUT, &p);
+	}
+	ndirty = 0;
+}
+#else
+#define scr_dirty(r)	((void)0)
+#define scr_flush()	((void)0)
+#endif
 #if !defined(MACPLUS) || defined(SE30)	/* (the SE/30 too: no kernel pointer) */
 static int ptr_leased(void);		/* (the pointer over a leased window: not drawn) */
 static u8 ptr_lease_bits(int y, int bx);	/* (a byte's pixels its app draws) */
@@ -2528,7 +2604,7 @@ static void nx_dirty(struct rect r)
  * taken back for it) */
 static void ptr_hide_r0(struct rect r)
 {
-#ifdef SHADOW	/* (the screen's picture, whatever fb is now -- a band, a
+#if defined(SHADOW) || defined(X68000)	/* (the screen's picture, whatever fb is now -- a band, a
 		 * window's: drawn there, the arrow went into it) */
 #define PFB	scr_fb
 #else
@@ -2573,6 +2649,7 @@ static void ptr_hide_r0(struct rect r)
 				*p = (*p & ~m) | (under[row][b] & m);
 			}
 	ptr_on = 0;
+	scr_dirty(R(under_x, under_y, under_x + 24, under_y + 16));
 #endif
 #endif
 #undef PFB
@@ -2594,6 +2671,7 @@ static void ptr_hide_r(struct rect r)
 		vsh_inval(r);
 #endif
 	ptr_hide_r0(r);
+	scr_dirty(r);
 }
 
 static void ptr_hide(void)
@@ -2607,7 +2685,7 @@ static struct win *cap_win;		/* (a game reading the mouse: no pointer -- below) 
 
 static void ptr_show(void)
 {
-#ifdef SHADOW	/* (the screen's picture, whatever fb is now -- a band, a
+#if defined(SHADOW) || defined(X68000)	/* (the screen's picture, whatever fb is now -- a band, a
 		 * window's: drawn there, the arrow went into it) */
 #define PFB	scr_fb
 #else
@@ -2652,8 +2730,13 @@ static void ptr_show(void)
 	 * -- taken off whole and drawn again, it was off the screen between,
 	 * and the screen showed it flicker and lag.
 	 */
-	if (ptr_on && under_px == x && under_y == y)
+	if (ptr_on && under_px == x && under_y == y) {
+		scr_flush();
 		return;
+	}
+	if (ptr_on)
+		scr_dirty(R(under_x, under_y, under_x + 24, under_y + 16));
+	scr_dirty(R(x & ~7, y, (x & ~7) + 24, y + 16));
 	{
 		int old = ptr_on, ox = under_x, oy = under_y;
 		int top = old && oy < y ? oy : y, bot = (old && oy > y ? oy : y) + 16;
@@ -2715,6 +2798,7 @@ static void ptr_show(void)
 	under_px = x;
 	under_y = y;
 	ptr_on = 1;
+	scr_flush();
 #endif
 #endif
 #undef PFB
@@ -6669,6 +6753,7 @@ static void wait_box(const char *msg)
 	text(tx + (tw - str_w("Wait")) / 2, ty + 3, "Wait", WHITE);
 	text(tx + tw + 20, by + (WAIT_H - font_h) / 2, msg, BLACK);
 	clip = old;
+	scr_flush();
 }
 
 /* ---- alerts: a message, and a button or two ---- */
@@ -9015,8 +9100,13 @@ static void about(void)
 	put_str(p, ", black and white");
 #endif
 #else
+#ifdef X68000
+	put_str(p, ", Motorola 68000");
+	strcpy(a->lines[4], "Screen: 768 x 512, black and white");
+#else
 	put_str(p, ", Motorola 68000 at 7.83 MHz");
 	strcpy(a->lines[4], "Screen: 512 x 342, black and white");
+#endif
 #endif
 #endif
 #else
@@ -25077,6 +25167,7 @@ static void title_flash(int t)
 	ptr_hide_r(R(0, 0, SW, MBH));
 	if (t < nbar) {
 		draw_title(t, 1);
+		scr_flush();
 		usleep(60000);
 		draw_title(t, 0);
 	}
@@ -26026,6 +26117,9 @@ static void aw_open(struct appc *c, int id, const u8 *m, int len)
 	w->minw = 60;
 	w->minh = 30;
 	a->direct = (fld(m, 2) & NPF_DIRECT) && (fld(m, 2) & NPF_REDRAWS);
+#ifdef X68000
+	a->direct = 0;			/* (none may: through us, all of it) */
+#endif
 	a->noptr = (fld(m, 2) & NPF_NOPTR) != 0;	/* (no pointer: it may capture the mouse) */
 	a->moves = (fld(m, 2) & NPF_MOVES) != 0;
 	a->mlx = a->mly = -32768;
@@ -26670,8 +26764,8 @@ static void full_msg(struct appc *c, int on)
 			full_off();
 		return;
 	}
-#ifdef SHADOW
-	/* (the NeXT: no full screen yet -- the game plays in its window) */
+#if defined(SHADOW) || defined(X68000)
+	/* (the NeXT, the X68000: no full screen yet -- the game plays in its window) */
 	if (1) {
 #else
 	if (full_c || quiet() || fb != scr_fb || !(full_shadow = malloc(STRIDE * SH * sizeof(pixb)))) {
@@ -29758,6 +29852,18 @@ static void shutdown_notice(void)
 static struct termios saved;
 static int vt = -1;		/* the console in front (graphics mode while we run) */
 
+#ifdef X68000
+/* the screen's two colors: a set pixel black (on), as here, or white again,
+ * as the console has them */
+static void scr_colors(int on)
+{
+	u16 c[2] = { on ? 0xffff : 0, on ? 0 : 0xffff };
+	struct fb_cmap m = { 0, 2, c, c, c, NULL };
+
+	ioctl(fb_fd, FBIOPUTCMAP, &m);
+}
+#endif
+
 static void restore(void)
 {
 #ifdef MACPLUS
@@ -29766,6 +29872,9 @@ static void restore(void)
 		mpc_erase(kc);
 		kc->on = 0;
 	}
+#endif
+#ifdef X68000
+	scr_colors(0);
 #endif
 	ioctl(vt, KDSETMODE, KD_TEXT);
 	tcsetattr(0, TCSANOW, &saved);
@@ -30118,6 +30227,19 @@ int main(int argc, char **argv)
 		fb = m == MAP_FAILED ? MAP_FAILED : (pixb *)(m + off);
 	}
 	rom_map();
+#elif defined(X68000)
+	{
+		struct fb_var_screeninfo var;
+
+		/* (the console scrolls by panning: from the first line again) */
+		if (ioctl(fbfd, FBIOGET_VSCREENINFO, &var) == 0 && (var.xoffset || var.yoffset)) {
+			var.xoffset = var.yoffset = 0;
+			ioctl(fbfd, FBIOPAN_DISPLAY, &var);
+		}
+		fb = malloc(STRIDE * SH);
+		if (!fb)
+			fb = MAP_FAILED;
+	}
 #else
 	fb = mmap(0, fix.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fbfd, 0);
 #endif
@@ -30234,6 +30356,9 @@ int main(int argc, char **argv)
 	vt = open("/dev/tty0", O_RDWR);
 #ifndef BOOTTRACE
 	ioctl(vt, KDSETMODE, KD_GRAPHICS);
+#endif
+#ifdef X68000
+	scr_colors(1);
 #endif
 	signal(SIGPIPE, SIG_IGN);
 	{
@@ -30445,6 +30570,7 @@ int main(int argc, char **argv)
 			tv.tv_sec = 0;
 			tv.tv_usec = 100000;
 		}
+		scr_flush();
 		n = poll_set(maxfd, &rd, &tv);
 		loop_ms = now_ms();
 #ifdef SND_PANEL
