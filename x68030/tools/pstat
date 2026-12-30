@@ -1,0 +1,9 @@
+#!/bin/sh
+# pstat [NAME...]: what the named processes are doing (wchan, fds, memory)
+ls -la /tmp
+for n in "$@"; do for p in $(pidof $n); do
+  echo "== $n $p: $(cat /proc/$p/wchan)"
+  ls -l /proc/$p/fd | sed 1d
+  grep -E "State|VmRSS|VmSwap" /proc/$p/status
+done; done
+free

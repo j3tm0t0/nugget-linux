@@ -136,3 +136,6 @@ classic/src/
 /sysinfo/build/
 /sysinfo/build-ppc/
 /mac030/aux/
+
+# X68030 port: emulator, ROMs, media, logs
+/x68030/build/
