@@ -43,6 +43,7 @@ config X68K_MMU_DESKTOP
 	select FB_CFB_COPYAREA
 	select FB_CFB_IMAGEBLIT
 	select FB_IOMEM_FOPS
+	select FB_SYSMEM_HELPERS_DEFERRED
 
 ''')
 change('arch/m68k/Kbuild', 'obj-y\t\t\t\t+= kernel/ mm/',
@@ -51,10 +52,10 @@ d = root / 'arch/m68k/x68k-mmu'
 d.mkdir(exist_ok=True)
 (d / 'Makefile').write_text('''obj-y += x68k-mmu.o
 obj-$(CONFIG_X68K_MMU_SCSI) += x68k-scsi.o
-obj-$(CONFIG_X68K_MMU_DESKTOP) += x68k-video.o x68k-blit.o x68k-keyboard.o x68k-mouse.o x68k-nugget.o
+obj-$(CONFIG_X68K_MMU_DESKTOP) += x68k-video.o x68k-blit.o x68k-keyboard.o x68k-mouse.o x68k-nugget.o x68k-gvram.o
 ''')
 for f in ['x68k-mmu.c', 'x68k-scsi.c', 'x68k-video.c', 'x68k-blit.S', 'x68k-keyboard.c', 'x68k-mouse.c',
-          'x68k-nugget.c', 'x68k-nugget.h']:
+          'x68k-nugget.c', 'x68k-gvram.c', 'x68k-nugget.h']:
     shutil.copyfile(here / f, d / f)
 # the pointer's header, shared with the desktop: upstream's, from its patch
 lines, on = [], False

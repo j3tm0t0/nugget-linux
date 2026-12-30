@@ -11,6 +11,12 @@ M=$X/build/media
 mkdir -p $M
 CMDLINE=${CMDLINE:-$X/configs/cmdline}
 python3 $X/boot/build-boot-disk.py /work/out/linux.bin /work/out/System.map $CMDLINE $M/nugget-id0${ID0SUFFIX:-}.hds --ram-mib ${RAM_MB:-12}
+# and the same for the other screens (x68k_video=): 512x512 in 256 colors,
+# 768x512 in 16, 1024x848 interlaced and 640x480 in 1 bit
+for m in 8 16c 18 19; do
+  sed "s/x68k_video=[^ ]*/x68k_video=$m/" $CMDLINE > /tmp/cmdline-$m
+  python3 $X/boot/build-boot-disk.py /work/out/linux.bin /work/out/System.map /tmp/cmdline-$m $M/nugget-id0-$m.hds --ram-mib ${RAM_MB:-12} >/dev/null
+done
 R=/work/rootfs
 rm -f $M/nugget-id1.hds
 mke2fs -q -t ext2 -L nugget-root -E root_owner=0:0 -d $R $M/nugget-id1.hds ${ROOT_MB:-64}M

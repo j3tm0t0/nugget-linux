@@ -73,8 +73,17 @@ static irqreturn_t vbl_irq(int irq, void *unused)
 	kcur_fresh();
 	if (c->on && !c->busy &&
 	    (!c->drawn || c->x - c->hotx != c->dx || c->y - c->hoty != c->dy)) {
+		int was = c->drawn, ox = c->dx, oy = c->dy;
+
+		if (screen->fbdefio)
+			flush_cache_all();	/* (it saves what's under it) */
 		mpc_update(c);
 		c->kmoves++;
+		if (screen->fbdefio) {
+			if (was)
+				x68k_gvram_update(ox, oy, ox + 16, oy + c->h);
+			x68k_gvram_update(c->dx, c->dy, c->dx + 16, c->dy + c->h);
+		}
 	}
 	return IRQ_HANDLED;
 }
@@ -165,15 +174,18 @@ static int kcur_mmap(struct file *f, struct vm_area_struct *vma)
 		unsigned long flags;
 
 		var.xoffset = var.yoffset = 0;
-		console_lock();
-		fb_pan_display(screen, &var);
-		console_unlock();
+		if (screen->fbops->fb_pan_display) {
+			console_lock();
+			fb_pan_display(screen, &var);
+			console_unlock();
+		}
 		local_irq_save(flags);
 		memset(kcur, 0, sizeof(*kcur));
 		kcur_owner = f;
 		kcur_screen = (unsigned char __force *)screen->screen_base;
 		local_irq_restore(flags);
-		x68k_video_colors();
+		if (!screen->fbdefio)
+			x68k_video_colors();
 	}
 	mutex_unlock(&kcur_lock);
 	vma->vm_page_prot = pgprot_noncached(vma->vm_page_prot);
@@ -192,7 +204,8 @@ static int kcur_release(struct inode *inode, struct file *f)
 		kcur_owner = NULL;
 		memset(kcur, 0, sizeof(*kcur));
 		local_irq_restore(flags);
-		x68k_video_colors();
+		if (!screen->fbdefio)
+			x68k_video_colors();
 	}
 	mutex_unlock(&kcur_lock);
 	return 0;
@@ -227,7 +240,15 @@ int x68k_nug_ioctl(struct fb_info *info, unsigned int cmd, unsigned long arg)
 int x68k_nug_mmap(struct fb_info *info, struct vm_area_struct *vma)
 {
 	if (vma->vm_pgoff != NUG_VBL_OFF >> PAGE_SHIFT)
-		return fb_io_mmap(info, vma);
+	{
+		int ret;
+
+		if (!info->fbdefio)
+			return fb_io_mmap(info, vma);
+		ret = fb_deferred_io_mmap(info, vma);
+		vma->vm_page_prot = pgprot_noncached(vma->vm_page_prot);
+		return ret;
+	}
 	if (!vbls || (vma->vm_flags & VM_WRITE) || vma->vm_end - vma->vm_start != PAGE_SIZE)
 		return -EINVAL;
 	vm_flags_clear(vma, VM_MAYWRITE);

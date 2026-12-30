@@ -36,8 +36,10 @@ install -m 755 $X/tools/pstat /userland/eth-up $R/bin/
 F=/tmp/inc; mkdir -p $F/asm && sh /userland/nugdesk-fonts.sh $F >/dev/null
 cp /src/linux/arch/m68k/include/asm/macplus_cursor.h $F/asm/
 cp /src/linux/arch/m68k/include/asm/macplus_cursor.h /userland/nugapp/
-${C}gcc -static $CF -DMACPLUS -DSE30 '-DMACHINE="X68030"' -I$F -I/desktop -o $W/out/nugdesk.elf /userland/nugdesk.c /userland/draw68000.S &
+${C}gcc -static $CF -DMACPLUS -DSE30 '-DMACHINE="X68030"' -DSH_MAX=848 -I$F -I/desktop -o $W/out/nugdesk.elf /userland/nugdesk.c /userland/draw68000.S &
 nd=$!
+${C}gcc -static $CF -DMACPLUS -DSE30 -DCOLOR8 '-DMACHINE="X68030"' -DSH_MAX=848 -I$F -I/desktop -o $W/out/nugdesk8.elf /userland/nugdesk.c /userland/draw68000.S &
+nd8=$!
 H=$W/hfsutils
 rm -rf $H && mkdir $H && tar xf $W/hfsutils_3.2.6.orig.tar.gz -C $H --strip-components=1
 (cd $H && patch -s -p1 < /hfs/hfsutils.patch && cp /hfs/{floppysaver.c,fsave.c,fsave.h,hfsd.c} . &&
@@ -75,8 +77,10 @@ app Games "Time Guy 3D" "" $P/raycast.c $P/rayfill.S &
 app Games "Super Action Guy" "" $P/actionguy.c $P/agcopy.S &
 app Games "GB Emu" "-O2 -DGB_JIT" $P/nuggb.c $P/gbcore.c $P/gbjit.c $P/gbjit_s.S $P/gbdraw.S &
 wait $nd || { echo "NOT BUILT: nugdesk"; exit 1; }
+wait $nd8 || { echo "NOT BUILT: nugdesk8"; exit 1; }
 wait
 ${C}strip -o $R/bin/nugdesk $W/out/nugdesk.elf
+${C}strip -o $R/bin/nugdesk8 $W/out/nugdesk8.elf
 ln -sf nugdesk $R/bin/desktop
 for a in Eyes NugMon NugTerm; do ln -sf /bin/nugdesk $R/apps/$a; done
 ls $R/apps | tr '\n' ' '; echo

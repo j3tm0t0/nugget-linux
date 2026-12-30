@@ -18,7 +18,24 @@ pixel is black. Changed in upstream's files:
 The desktop starts at boot (`/etc/default/nugdesk`). OPT.2 is Command. The
 root is ext2, mounted read-write: use Shut Down, not the switch alone.
 
-Not here yet: color, sound, a network card (only the loopback), floppies,
+## Screens
+
+`x68k_video=` on the kernel's command line; `make-disks.sh` makes a boot disk
+for each, `MODE=16c ./run.sh` runs one:
+
+| x68k_video | screen | |
+| --- | --- | --- |
+| 16 | 768x512, 1 bit | text VRAM, drawn on directly: the fastest |
+| 18 | 1024x848, 1 bit | the same, interlaced |
+| 19 | 640x480, 1 bit | the same |
+| 8 | 512x512, 256 colors | the pixels are wider than high |
+| 16c | 768x512, 16 colors | upstream's 256 colors, dithered |
+
+The color ones run upstream's color desktop (`nugdesk8`). Graphics VRAM takes a
+word a pixel, so `kernel/x68k-gvram.c` keeps an 8-bit screen in memory and
+copies what changed.
+
+Not here yet: sound, a network card (only the loopback), floppies,
 and what upstream builds apart: Dillo, NugMail, NugFTP, NugWrite, ClassiCube,
 nugpkg. FrogSurf's source isn't public. NugMon's "Block" is as on the Macs.
 

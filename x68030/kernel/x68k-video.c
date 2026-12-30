@@ -15,7 +15,8 @@ static unsigned int mode = 19;
 static int __init video_mode(char *s)
 {
  unsigned int n;
- if (kstrtouint(s, 0, &n) || (n != 16 && n != 18 && n != 19)) return 0;
+ if (!strcmp(s, "16c")) { mode = 116; return 1; }
+ if (kstrtouint(s, 0, &n) || (n != 8 && n != 16 && n != 18 && n != 19)) return 0;
  mode = n; return 1;
 }
 __setup("x68k_video=", video_mode);
@@ -148,6 +149,7 @@ static int __init x68k_fb_init(void)
  struct fb_info *info;
  const u16 *t;
  int i, ret;
+ if (mode == 8 || mode == 116) return x68k_gvram_init(mode == 116);
  info = framebuffer_alloc(0, NULL);
  if (!info) return -ENOMEM;
  t = timing[mode == 18 ? 1 : mode == 19 ? 2 : 0];
