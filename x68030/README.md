@@ -40,9 +40,8 @@ There are two desktops:
 Restart (or `reboot`) goes back in at the IPL ROM and boots again. Shut Down
 (or `poweroff`) turns the machine off if the front switch is off; with it on,
 which is how it was started, the console says "It is now safe to turn off the
-power switch." and the switch then does it. (Restart and the message are
-checked in pix68k, which has no power to turn off; neither on the real
-machine yet.) NugMon shows Avail, the memory programs can have, where the
+power switch." and the switch then does it. (Both work on the real
+X68030, 2026-12-31; pix68k has no power to turn off.) NugMon shows Avail, the memory programs can have, where the
 Macs' shows the largest free block, and the swap in use.
 
 ## Memory
