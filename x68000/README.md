@@ -1,22 +1,20 @@
 # Nugget Linux on the X68000 (68000, no MMU)
 
-NugDesk and the 0.6 apps on a 68000 X68000 with SCSI inside: 768 x 512, 12 MB,
-run in an emulator (pix68k, 68000 at 24 MHz, 12 MB) and, on 2026-12-27, on a
-real Compact XVI (REDZONE, 24 MHz, 12 MB, a BlueSCSI v2): it boots, the
-desktop comes up, the mouse (on the body's connector) and the keyboard work,
-and a file written to the HFS disk was there on the SD card afterwards. The
-apps were mostly tried in the emulator only.
+Upstream's NugDesk from its `nugdesk` branch, and its apps, on a 68000 X68000
+with SCSI inside: 768 x 512 in 1 bit, 12 MB. Checked in an emulator (pix68k,
+68000 at 24 MHz, 12 MB) only, not yet on a real machine. The desktop of 0.6,
+which runs on a real Compact XVI, is the `x68000` branch.
 
 The kernel is linux-pro68k's (its 68000 X68000 port, a private repository):
 taken from its checkout at build time, with `kernel/` here added to it.
 
 ## Build
 
-In the `nugget-x68000` container (this tree at /nugget, linux-pro68k at
+In the `nugget-x68000-nugdesk` container (this tree at /nugget, linux-pro68k at
 /pro68k, a volume at /work with linux-pro68k's toolchain), once:
 
-    docker exec nugget-x68000 /nugget/x68000/build-cc1.sh      # 8 minutes
-    docker exec nugget-x68000 /nugget/x68000/setup-build.sh
+    docker exec nugget-x68000-nugdesk /nugget/x68000/build-cc1.sh      # 8 minutes
+    docker exec nugget-x68000-nugdesk /nugget/x68000/setup-build.sh
 
 then `x68000/build.sh` on the host, each time. It leaves in `build/media`:
 
@@ -41,3 +39,5 @@ system going down, and waits.
   programs read words at odd addresses. The build checks for that (but for
   two games whose own code tells odd from even).
 - No sound, no network.
+- The SCSI driver is linux-pro68k's from before its faster one (#128), whose
+  boot stalls in our pix68k (`build-kernel.sh`: `SCSI_REF`).
