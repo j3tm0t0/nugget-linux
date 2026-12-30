@@ -1,5 +1,5 @@
 #!/bin/bash
-# In the nugget-x68000 container: BusyBox, nuginit, NugDesk, the HFS tools
+# In the nugget-x68000-nugdesk container: BusyBox, nuginit, NugDesk, the HFS tools
 # -- upstream's 68000 programs (bFLT), -DX68000 -- staged in /work/rootfs
 # and packed as the kernel's initramfs; and the apps and games, in
 # /work/apps (make-disks.sh puts them on the HFS disk).

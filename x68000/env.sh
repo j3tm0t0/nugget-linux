@@ -1,4 +1,4 @@
-# in the nugget-x68000 container: the paths and flags the build scripts share
+# in the nugget-x68000-nugdesk container: the paths and flags the build scripts share
 export X=/nugget/x68000 W=/work T=/work/tree
 export PATH=/work/buildroot-out/host/bin:$PATH
 export CROSS=m68k-buildroot-uclinux-uclibc-

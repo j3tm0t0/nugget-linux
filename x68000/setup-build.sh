@@ -1,5 +1,5 @@
 #!/bin/bash
-# In the nugget-x68000 container, once: the C library without threads
+# In the nugget-x68000-nugdesk container, once: the C library without threads
 # (docker/build-uclibc.sh's; its data apart from its code, -msep-data,
 # as the programs'), and the kernel tree with linux-pro68k's
 # patches. The toolchain (/work/buildroot-out/host) is linux-pro68k's:

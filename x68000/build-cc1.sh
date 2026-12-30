@@ -1,5 +1,5 @@
 #!/bin/bash
-# In the nugget-x68000 container, once, before setup-build.sh: linux-pro68k's
+# In the nugget-x68000-nugdesk container, once, before setup-build.sh: linux-pro68k's
 # gcc made again with docker/patches/gcc (its uClinux target took the 68000
 # for a CPU that reads words at odd addresses: programs died of address
 # errors). Only the compiler proper, cc1, is replaced, in this volume's copy.
