@@ -106,18 +106,22 @@ device_initcall(power_init);
 #define SPC_IRQ (IRQ_USER+0x2c)
 /* Vector 0x4c: MFP USART receive buffer full (the keyboard), IERA/IMRA bit 4. */
 #define KBD_IRQ (IRQ_USER+0x0c)
+/* Vector 0x46: MFP GPIP4, V-DISP (x68k-nugget.c), IERB/IMRB bit 6. */
+#define VBL_IRQ (IRQ_USER+6)
 /* The SPC has no mask in this BSP: the driver never enables its interrupts,
  * so the request is acknowledged at INTS in spc_interrupt(). */
 static void mask_irq(struct irq_data *d)
 {
  if (d->irq==SERIAL_IRQ) wr(1,0);
  else if (d->irq==KBD_IRQ) MFP(9)&=~0x10;
+ else if (d->irq==VBL_IRQ) MFP(10)&=~0x40;
  else if (d->irq!=SPC_IRQ) MFP(10)&=~0x20;
 }
 static void unmask_irq(struct irq_data *d)
 {
  if (d->irq==SERIAL_IRQ) wr(1,0x10);
  else if (d->irq==KBD_IRQ) MFP(9)|=0x10;
+ else if (d->irq==VBL_IRQ) { MFP(1)&=~0x10; MFP(4)|=0x40; MFP(10)|=0x40; } /* as it falls */
  else if (d->irq!=SPC_IRQ) MFP(10)|=0x20;
 }
 static unsigned int start_irq(struct irq_data *d) { m68k_irq_startup(d); unmask_irq(d); return 0; }
@@ -131,6 +135,7 @@ static void __init x68k_irq_init(void)
  irq_set_chip_and_handler(SERIAL_IRQ,&chip,handle_simple_irq);
  irq_set_chip_and_handler(SPC_IRQ,&chip,handle_simple_irq);
  irq_set_chip_and_handler(KBD_IRQ,&chip,handle_simple_irq);
+ irq_set_chip_and_handler(VBL_IRQ,&chip,handle_simple_irq);
 }
 /* Internal SPC interrupt, as in the 68000 BSP (kernel/x68k.c). The SCSI
  * driver polls INTS and does not enable SPC interrupts, but real hardware
@@ -175,7 +180,7 @@ static void __init timer_init(void)
  if (request_irq(TIMER_IRQ, tick, IRQF_TIMER, "mfp-c", NULL)) panic("MFP timer IRQ");
  /* 4 MHz / 200 / 200 = 100 Hz. Automatic end-of-interrupt mode. */
  MFP(11)=0x40; MFP(14)=0; MFP(17)=200;
- MFP(4)=0x20; MFP(10)=0x20; MFP(14)=0x70;
+ MFP(4)|=0x20; MFP(10)|=0x20; MFP(14)=0x70;
  clocksource_register_hz(&clock, 100);
 }
 static void get_model(char *str) { strcpy(str,"Sharp X68030 (Nugget Linux)"); }

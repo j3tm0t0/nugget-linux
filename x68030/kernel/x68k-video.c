@@ -7,6 +7,7 @@
 #include <linux/workqueue.h>
 #include <linux/module.h>
 #include <linux/io.h>
+#include "x68k-nugget.h"
 #define W(a) (*(volatile u16 *)(a))
 #define B(a) (*(volatile u8 *)(a))
 #define CRTC(r) W(0xe80000 + 2*(r))
@@ -23,11 +24,20 @@ static const u16 timing[][9] = {
  {0xaf,0x0f,0x1f,0x9f,0x1d0,7,0x20,0x1c8,0x1a}, /* 1024x848 interlace */
  {0x63,0x0b,0x0d,0x5d,0x20c,1,0x21,0x201,0x17}, /* VGA 640x480 */
 };
+/* the text colors: the console's, or while the desktop runs (x68k-nugget.c)
+ * a set pixel black on full white (the console's own white is a light gray) */
+static u16 colors[2] = { 0, 0xfffe };
+void x68k_video_colors(void)
+{
+ bool desk = x68k_nug_swapped();
+ W(0xe82200) = desk ? 0xfffe : colors[0]; W(0xe82202) = desk ? 0 : colors[1];
+}
 static int setcolreg(unsigned int reg, unsigned int r, unsigned int g,
  unsigned int b, unsigned int trans, struct fb_info *info)
 {
  if (reg > 1) return 1;
- W(0xe82200 + reg*2) = ((g>>11)<<11) | ((r>>11)<<6) | ((b>>11)<<1);
+ colors[reg] = ((g>>11)<<11) | ((r>>11)<<6) | ((b>>11)<<1);
+ x68k_video_colors();
  return 0;
 }
 extern void x68k_blit_rows(void *dst, const void *src, unsigned int bytes,
@@ -97,7 +107,8 @@ static void x68k_copyarea(struct fb_info *info, const struct fb_copyarea *a)
 static const struct fb_ops ops = {
  .owner = THIS_MODULE,
  __FB_DEFAULT_IOMEM_OPS_RDWR,
- __FB_DEFAULT_IOMEM_OPS_MMAP,
+ .fb_mmap = x68k_nug_mmap,
+ .fb_ioctl = x68k_nug_ioctl,
  .fb_fillrect = cfb_fillrect,
  .fb_copyarea = x68k_copyarea,
  .fb_imageblit = x68k_imageblit,
@@ -172,6 +183,9 @@ static int __init x68k_fb_init(void)
  if (ret) { fb_dealloc_cmap(&info->cmap); goto release; }
  pr_info("X68000 text fb: %ux%u mode %u, stride 128, font keys Opt.1 +/-\n",
   info->var.xres, info->var.yres, mode);
+ /* 768x512: 55.46 Hz; 1024x848: 87 fields; 640x480: 59.94 Hz */
+ ret = x68k_nug_init(info, mode==18?11494:mode==19?16683:18031);
+ if (ret) pr_warn("X68000 text fb: no pointer or blank count (%d)\n", ret);
  return 0;
 release:
  framebuffer_release(info); return ret;

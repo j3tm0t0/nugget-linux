@@ -1,0 +1,10 @@
+#!/bin/sh
+# the system's start (BusyBox init's sysinit): mac030's, less what's a Mac's
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs tmpfs /tmp
+hostname nugget
+ifconfig lo 127.0.0.1 up 2>/dev/null
+# ID 2: swap
+swapon /dev/sdc 2>/dev/null
+echo; echo "Nugget Linux on the X68030."; echo

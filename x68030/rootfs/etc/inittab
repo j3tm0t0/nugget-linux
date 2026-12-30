@@ -1,0 +1,6 @@
+# Nugget Linux on the X68030: BusyBox's init
+::sysinit:/etc/init.d/rcS
+tty1::respawn:-/bin/sh
+ttyX0::respawn:-/bin/sh
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
