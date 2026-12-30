@@ -177,7 +177,9 @@ static int scr_sw = 512, scr_sh = 342, scr_stride = 64;
 #define STRIDE	scr_stride
 #define SW_MAX	1024		/* (what it's ready for, at most) */
 #define SH_MAX	768
+#ifndef MACHINE			/* (x68030/: its own) */
 #define MACHINE	"Macintosh"
+#endif
 #else
 #define SW	512
 #define SH	342

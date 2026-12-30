@@ -36,7 +36,7 @@ install -m 755 $X/tools/pstat /userland/eth-up $R/bin/
 F=/tmp/inc; mkdir -p $F/asm && sh /userland/nugdesk-fonts.sh $F >/dev/null
 cp /src/linux/arch/m68k/include/asm/macplus_cursor.h $F/asm/
 cp /src/linux/arch/m68k/include/asm/macplus_cursor.h /userland/nugapp/
-${C}gcc -static $CF -DMACPLUS -DSE30 -I$F -I/desktop -o $W/out/nugdesk.elf /userland/nugdesk.c /userland/draw68000.S &
+${C}gcc -static $CF -DMACPLUS -DSE30 '-DMACHINE="X68030"' -I$F -I/desktop -o $W/out/nugdesk.elf /userland/nugdesk.c /userland/draw68000.S &
 nd=$!
 H=$W/hfsutils
 rm -rf $H && mkdir $H && tar xf $W/hfsutils_3.2.6.orig.tar.gz -C $H --strip-components=1

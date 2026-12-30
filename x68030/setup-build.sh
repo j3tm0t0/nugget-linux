@@ -9,6 +9,7 @@ cd $W
 get() { [ -f "$2" ] || curl -fsSL --retry 3 -o "$2" "$1"; echo "$3  $2" | sha256sum -c --quiet -; }
 get https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.4.tar.xz linux-7.3.4.tar.xz b11b6df8295e8e991ff040b71aaa4994a8b55caa23b6b092907f195b5840fd1f
 get https://busybox.net/downloads/busybox-1.36.1.tar.bz2 busybox-1.36.1.tar.bz2 b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314
+get http://deb.debian.org/debian/pool/main/h/hfsutils/hfsutils_3.2.6.orig.tar.gz hfsutils_3.2.6.orig.tar.gz bc9d22d6d252b920ec9cdf18e00b7655a6189b3f34f42e58d5bb152957289840
 [ -d linux-7.3.4 ] || tar xf linux-7.3.4.tar.xz
 [ -d microwindows ] || git clone -q https://github.com/ghaerr/microwindows.git
 P=$N/desktop/microwindows.patch

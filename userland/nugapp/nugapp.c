@@ -1354,7 +1354,8 @@ static void *se30_map(int fd, int *stride)
  * that's the same is drawn again. On a color screen (8 bits a pixel, 640 x
  * 480: the Color Classic's, the PowerPC card's) the pages are still the
  * Plus's 1-bit 512 x 342, each changed long drawn there as 32 pixels,
- * black or white, in the middle, black round it.
+ * black or white, in the middle, black round it. A bigger 1-bit screen
+ * (the X68030's 768 x 512, its rows 128 bytes) the same, a long a long.
  */
 static unsigned long pg_buf[3][NUG_PAGE / 4];	/* the two pages; what's on the screen */
 static unsigned long *pg_mem[3];
@@ -1362,6 +1363,8 @@ static volatile unsigned long *pg_scr;
 static int pg_fd = -1, pg_full;
 static int pg_s8, pg_h8;			/* (8 bits: the screen's rows' bytes, its height) */
 static long pg_off8;				/* (and where the page's corner is in it) */
+static int pg_s1, pg_h1, pg_w1;			/* (1 bit, bigger: its rows' longs, its height, its longs across) */
+static long pg_off1;				/* (the corner's long) */
 
 /* (a long of the page, its 32 pixels: a nibble's four bytes at a time) */
 static void pg_long8(unsigned char *d, unsigned long v)
@@ -1397,14 +1400,22 @@ int nug_pages(unsigned char **p0, unsigned char **p1)
 		if (stride != 64) {	/* (a color screen's: 8 bits, room for the page) */
 			struct fb_var_screeninfo v;
 
-			if (ioctl(pg_fd, FBIOGET_VSCREENINFO, &v) || v.bits_per_pixel != 8 ||
+			if (ioctl(pg_fd, FBIOGET_VSCREENINFO, &v) ||
+			    (v.bits_per_pixel != 8 && (v.bits_per_pixel != 1 || stride % 4)) ||
 			    v.xres < 512 || v.yres < 342 || (int)v.yres > nug_screen_h) {
 				munmap(p, stride * nug_screen_h);
 				return 0;
 			}
-			pg_s8 = stride;
-			pg_h8 = v.yres;
-			pg_off8 = (long)(v.yres - 342) / 2 * stride + (v.xres - 512) / 2;
+			if (v.bits_per_pixel == 1) {
+				pg_s1 = stride / 4;
+				pg_h1 = v.yres;
+				pg_w1 = v.xres / 32;
+				pg_off1 = (long)(v.yres - 342) / 2 * pg_s1 + (v.xres - 512) / 64;
+			} else {
+				pg_s8 = stride;
+				pg_h8 = v.yres;
+				pg_off8 = (long)(v.yres - 342) / 2 * stride + (v.xres - 512) / 2;
+			}
 		}
 		pg_scr = p;
 	}
@@ -1442,6 +1453,17 @@ unsigned long nug_page_show(int n)
 		for (i = 0; i < NUG_PAGE / 4; i++)
 			if (pg_full || a[i] != c[i])
 				pg_long8(s8 + pg_off8 + (long)(i >> 4) * pg_s8 + (i & 15) * 32, c[i] = a[i]);
+		pg_full = 0;
+	} else if (pg_s1) {		/* (1 bit, a bigger screen) */
+		int x;
+
+		if (pg_full)		/* (black round the page) */
+			for (i = 0; i < pg_h1; i++)
+				for (x = 0; x < pg_w1; x++)
+					s[(long)i * pg_s1 + x] = 0xffffffffUL;
+		for (i = 0; i < NUG_PAGE / 4; i++)
+			if (pg_full || a[i] != c[i])
+				s[pg_off1 + (long)(i >> 4) * pg_s1 + (i & 15)] = c[i] = a[i];
 		pg_full = 0;
 	} else if (pg_full) {
 		pg_full = 0;

@@ -2314,7 +2314,7 @@ int main(void)
 		return 1;
 	rs_w = nug_screen_w, rs_h = nug_screen_h;
 	rs_stride = (rs_w + 7) / 8;
-	if (rs_w >= 700) {		/* (the Lisa: its pixels tall -- a tile 32 x 22 --
+	if (rs_w >= 700 && rs_h < 400) {	/* (the Lisa: its pixels tall -- a tile 32 x 22 --
 				 * and the play's part of its screen kept, not all) */
 		syn = 22;
 		scr_w = RW * 16 * sx;
@@ -2344,8 +2344,11 @@ int main(void)
 			scr = scr8 == MAP_FAILED ? MAP_FAILED : calloc(rs_stride, rs_h);
 			if (!scr)
 				scr = MAP_FAILED;
-		} else
+		} else {
+			if (fix.line_length > rs_stride)	/* (the X68030's rows: longer than what's shown) */
+				rs_stride = fix.line_length;
 			scr = mmap(NULL, rs_stride * rs_h, PROT_READ | PROT_WRITE, MAP_SHARED, fbfd, 0);
+		}
 	}
 	/* (each its own: the Lisa's free memory in pieces, none so big) */
 	bg = malloc((long)stride * scr_h);
