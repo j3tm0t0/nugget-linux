@@ -2,8 +2,10 @@
 
 Upstream's NugDesk from its `nugdesk` branch, and its apps, on a 68000 X68000
 with SCSI inside: 768 x 512 in 1 bit, 12 MB. Checked in an emulator (pix68k,
-68000 at 24 MHz, 12 MB) only, not yet on a real machine. The desktop of 0.6,
-which runs on a real Compact XVI, is the `x68000` branch.
+68000 at 24 MHz, 12 MB) and, on 2026-12-31, on a real Compact XVI (REDZONE,
+24 MHz, 12 MB, a BlueSCSI v2): it boots, and the desktop, the disk's windows
+and Solitaire come up (the mouse there was a script's). The desktop of 0.6 is
+the `x68000` branch.
 
 The kernel is linux-pro68k's (its 68000 X68000 port, a private repository):
 taken from its checkout at build time, with `kernel/` here added to it.
