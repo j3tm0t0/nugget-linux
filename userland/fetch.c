@@ -99,11 +99,18 @@ static const char *const logo[] = {
 };
 #define BLANK		"                        "
 #else
+#ifdef X68000			/* (x68000/: its clock isn't told, 10 to 24 MHz) */
+#define HOSTNAME	"x68000"
+#define HOST		"Sharp X68000"
+#define DISPLAY		"768x512, 1-bit, 55 Hz"
+#define TERMINAL	"fbcon 96x32, 8x16 font"
+#else
 #define HOSTNAME	"macplus"
 #define HOST		"Apple Macintosh Plus"
 #define DISPLAY		"512x342, 1-bit, 60 Hz"
 #define TERMINAL	"fbcon 85x31, 6x11 font"
 #define MHZ		"7.83"
+#endif
 static const char *const logo[] = {
 	"   ______________       ",
 	"  |  __________  |      ",
@@ -126,7 +133,7 @@ static char *slurp(const char *path, char *buf, int size);
 
 static const char *host(void)
 {
-#ifdef LISA
+#if defined(LISA) || defined(X68000)
 	return HOST;
 #elif defined(__powerpc__)
 	/* (the PowerPC card's kernel: cpuinfo's "machine" line) */
@@ -386,6 +393,10 @@ int main(void)
 		put(bogo);
 		put(" BogoMIPS)\n");
 	}
+#elif defined(X68000)
+	put("CPU: Motorola 68000 (");
+	put(bogo);
+	put(" BogoMIPS)\n");
 #else
 	put("CPU: Motorola 68000 @ " MHZ " MHz (");
 	put(bogo);
@@ -415,6 +426,9 @@ int main(void)
 			put(" MiB (ext2)\n");
 		}
 	}
+#elif defined(X68000)
+	(void)mtd;
+	put("Disk (/): initramfs, in RAM\n");
 #else
 	put("Disk (/): ");
 	putn(field(mtd, "mtd0:", 16) / 1024);
