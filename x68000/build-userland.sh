@@ -57,6 +57,7 @@ prog() {	# out stack sources...
 prog $R/sbin/init 4096 $U/nuginit.c
 prog $R/bin/askfirst 2048 $U/askfirst.c
 prog $R/bin/fetch 4096 $U/fetch.c
+prog $R/bin/kmctl 4096 $X/tools/kmctl.c
 XF="-DMACPLUS -I$F -I$T/desktop -I$T/src/linux/arch/m68k/include" \
   prog $R/bin/nugdesk 16384 $U/nugdesk.c $U/str68000.S $U/draw68000.S
 ln -sf nugdesk $R/bin/desktop
