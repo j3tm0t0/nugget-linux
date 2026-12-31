@@ -82,7 +82,8 @@ cat > $R/etc/rc <<'RC'
 # the Mac (HFS) disk, SCSI ID 1, by the name NugDesk and hfsd look for
 [ -b /dev/sdb ] && ln -s sdb /dev/hd0
 cat /etc/banner
-sed -n 1,3p /proc/meminfo
+# (MemTotal is what the kernel left for programs: 12 MB is its CONFIG_RAMSIZE)
+sed -n '1{s/[^0-9]//g;h;};3{s/[^0-9]//g;H;g;s/\(.*\)\n\(.*\)/Memory: 12 MB, \1 KB for programs, \2 KB free/p;}' /proc/meminfo
 echo 'Nugget Linux on the X68000. Command = CTRL, Option = OPT.2.'
 echo 'nugdesk: the desktop (Option-N a terminal, Option-Q quits).'
 RC

@@ -9101,6 +9101,7 @@ static void about(void)
 #endif
 #else
 #ifdef X68000
+	ram = 12288;			/* (the kernel's CONFIG_RAMSIZE: fixed) */
 	put_str(p, ", Motorola 68000");
 	strcpy(a->lines[4], "Screen: 768 x 512, black and white");
 #else

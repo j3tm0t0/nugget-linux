@@ -396,7 +396,11 @@ int main(void)
 	putn(mt - ma);
 	put(" KiB / ");
 	putn(mt);
+#ifdef X68000
+	put(" KiB for programs, of 12 MiB\n");	/* (CONFIG_RAMSIZE) */
+#else
 	put(" KiB\n");
+#endif
 	row();
 #ifdef SE30
 	{	/* (the root: the disk's ext2 partition) */
