@@ -403,13 +403,17 @@ int main(void)
 	put(" BogoMIPS)\n");
 #endif
 	row();
+#ifdef X68000
+	put("Memory: 12 MB, ");		/* (CONFIG_RAMSIZE; as at boot and in About) */
+	putn(mt);
+	put(" KB for programs, ");
+	putn(ma);
+	put(" KB free\n");
+#else
 	put("Memory: ");
 	putn(mt - ma);
 	put(" KiB / ");
 	putn(mt);
-#ifdef X68000
-	put(" KiB for programs, of 12 MiB\n");	/* (CONFIG_RAMSIZE) */
-#else
 	put(" KiB\n");
 #endif
 	row();
