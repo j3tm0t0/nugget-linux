@@ -24,6 +24,9 @@
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <linux/kd.h>
+#ifdef X68000
+#include <linux/fb.h>
+#endif
 #include <sys/mount.h>
 #include <sys/reboot.h>
 #include <sys/syscall.h>
@@ -84,6 +87,37 @@ static pid_t start(const char *path, char *const argv[], const char *tty)
 	}
 	return pid;
 }
+
+#ifdef X68000
+/*
+ * The last thing on the screen. The X68000 can't switch itself off while its
+ * front switch is on, so the desktop's "Shutting down..." would stay up for
+ * good: the console back to text, its two colors too (the desktop has them
+ * the other way round, and was killed before it could put them back), and
+ * what to do now. Before reboot(2): with the switch off already, the power
+ * goes there and then.
+ */
+static void going_down(void)
+{
+	static const char off[] = "\033[H\033[J\033[?25l"
+		"Nugget Linux has shut down.\n\n"
+		"You can now turn off the front power switch.\n\n";
+	static const char again[] = "\033[H\033[JRestarting...\n";
+	unsigned short c[2] = { 0, 0xffff };
+	struct fb_cmap m = { 0, 2, c, c, c, 0 };
+	int fb = open("/dev/fb0", O_RDWR), tty = open("/dev/tty0", O_RDWR | O_NOCTTY);
+
+	if (fb >= 0)
+		ioctl(fb, FBIOPUTCMAP, &m);
+	if (tty < 0)
+		return;
+	ioctl(tty, KDSETMODE, KD_TEXT);
+	if (stop == RB_AUTOBOOT)
+		write(tty, again, sizeof(again) - 1);
+	else
+		write(tty, off, sizeof(off) - 1);
+}
+#endif
 
 int main(void)
 {
@@ -171,12 +205,16 @@ int main(void)
 	sync();
 	/* the console back to text if the desktop left it in graphics (not to
 	 * switch off: its notice stays up until the power goes) */
+#ifdef X68000
+	going_down();
+#else
 	if (stop != RB_POWER_OFF) {
 		int vt = open("/dev/tty0", O_RDWR);
 
 		if (vt >= 0)
 			ioctl(vt, KDSETMODE, KD_TEXT);
 	}
+#endif
 	reboot(stop);
 	return 0;
 }
