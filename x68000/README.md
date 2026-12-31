@@ -29,6 +29,26 @@ the serial shell in the background it has no keyboard (the keys go to the
 screen's shell). Close it with Option-Q, not `kill`: it takes a TERM as the
 system going down, and waits.
 
+## The keyboard and the mouse from a shell
+
+`kmctl` (tools/kmctl.c, on the boot disk) makes a keyboard and mouse of its
+own with the kernel's uinput, so the console, NugDesk and the games all take
+what it does as the real ones':
+
+    kmctl 'type nugdesk\n' 'wait 9000' 'move 21 9' click
+    kmctl 'move 300 177' down 'glide 160 330 1500' up      # a drag: one run
+    kmctl 'key opt+n' 'wait 5000' 'type ls\n'              # Option-N, NugTerm
+
+With no arguments it takes a command a line (`kmctl < FILE`). The commands
+are at the top of its source. What's held is let go when it ends. `move`
+goes by the corner the first time in a run, to know where it is.
+
+`tools/xser.py` is for the computer the serial port is on: a shell command,
+or kmctl's, run on the X68000, and its exit status. So, by ssh to that one:
+
+    ssh HOST "xser.py run 'uname -a'"
+    ssh HOST "xser.py km 'move 21 9' click"
+
 ## What differs from the Plus
 
 - User programs get a bus error on the video RAM, so NugDesk draws in RAM and
